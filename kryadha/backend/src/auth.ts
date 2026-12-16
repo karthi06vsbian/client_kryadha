@@ -66,7 +66,7 @@ export async function session(header: string | undefined, refresh = false) {
       userId,
       revoked: false,
       expires: { gt: new Date() },
-      user: { active: true },
+      user: { active: true, pendingApproval: false },
       ...(refresh ? { digest: digest(raw) } : {}),
     },
     include: { user: { include: { role: true } } },
@@ -91,16 +91,103 @@ const limit = rateLimit({
   legacyHeaders: false,
   message: { error: "Too many attempts" },
 });
+const registerLimit = rateLimit({
+  windowMs: 60000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many registration attempts" },
+});
+const ident = z
+  .string()
+  .trim()
+  .min(1)
+  .max(100)
+  .regex(/^[a-zA-Z0-9._-]+$/);
 const login = z.string().trim().min(1).max(100);
 export const password = z
   .string()
   .min(12)
   .max(72)
   .refine((v) => Buffer.byteLength(v) <= 72, "Use up to 72 bytes");
+const registration = z.object({
+  name: z.string().trim().min(1).max(170),
+  username: ident,
+  employeeId: ident.optional(),
+  email: z.email().max(185),
+  password,
+  phone: z.string().trim().max(25).default(""),
+  designation: z.string().trim().min(1).max(170).default("Applicant"),
+});
 const find = (v: string) =>
   db.user.findFirst({ where: { OR: [{ employeeId: v }, { username: v }] } });
 export const auth = Router();
 const dummy = bcrypt.hashSync(randomUUID(), 12);
+auth.post("/register", registerLimit, async (req, res) => {
+  const b = registration.parse(req.body);
+  const employeeId =
+    b.employeeId ||
+    "REG-" + randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase();
+  const email = b.email.toLowerCase();
+  const passwordHash = await bcrypt.hash(b.password, 12);
+  const created = await db.$transaction(async (tx) => {
+    check(
+      !(await tx.user.findFirst({
+        where: {
+          OR: [
+            { username: b.username },
+            { employeeId: b.username },
+            { username: employeeId },
+            { employeeId },
+            { email },
+          ],
+        },
+        select: { id: true },
+      })),
+      "Account details already registered",
+      409,
+    );
+    const u = await tx.user.create({
+      data: {
+        name: b.name,
+        username: b.username,
+        employeeId,
+        email,
+        phone: b.phone,
+        designation: b.designation,
+        joined: new Date(),
+        passwordHash,
+        active: false,
+        pendingApproval: true,
+        force: false,
+        role: { connect: { name: "WORKER" } },
+      },
+      select: {
+        id: true,
+        username: true,
+        employeeId: true,
+        active: true,
+        pendingApproval: true,
+      },
+    });
+    await tx.audit.create({
+      data: {
+        security: true,
+        action: "Registration submitted",
+        actorId: u.id,
+        entity: "User",
+        entityId: u.id,
+        ip: req.ip,
+        meta: { username: u.username },
+      },
+    });
+    return u;
+  });
+  res.status(201).json({
+    ...created,
+    message: "Registration submitted for administrator approval.",
+  });
+});
 auth.post("/login", limit, async (req, res) => {
   const b = z
     .object({
@@ -114,11 +201,16 @@ auth.post("/login", limit, async (req, res) => {
   if (
     !u ||
     !u.active ||
+    u.pendingApproval ||
     !matches ||
     (u.lockedUntil && u.lockedUntil > new Date())
   ) {
     if (u) {
-      if (u.active && (!u.lockedUntil || u.lockedUntil <= new Date()))
+      if (
+        u.active &&
+        !u.pendingApproval &&
+        (!u.lockedUntil || u.lockedUntil <= new Date())
+      )
         await db.user.update({
           where: { id: u.id },
           data: {
@@ -156,7 +248,12 @@ auth.post("/login", limit, async (req, res) => {
   await db.$transaction([
     db.session.update({ where: { id: s.id }, data: pair.data }),
     db.user.update({
-      where: { id: u.id, active: true, passwordHash: u.passwordHash },
+      where: {
+        id: u.id,
+        active: true,
+        pendingApproval: false,
+        passwordHash: u.passwordHash,
+      },
       data: { lastLogin: new Date(), failed: 0, lockedUntil: null },
     }),
   ]);
@@ -167,7 +264,7 @@ auth.post("/login", limit, async (req, res) => {
 });
 auth.post("/forgot", limit, async (req, res) => {
   const u = await find(login.parse(req.body.login));
-  if (u?.active)
+  if (u?.active && !u.pendingApproval)
     await db.user.update({
       where: { id: u.id },
       data: { resetRequested: true },

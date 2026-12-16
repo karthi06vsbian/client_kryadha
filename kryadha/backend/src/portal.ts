@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
+import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import {
   roles,
@@ -10,6 +11,7 @@ import {
   projectWhere,
   taskWhere,
   projectFor,
+  extractRolePermissions,
   basic,
   staff,
   profile,
@@ -17,9 +19,51 @@ import {
   audit,
   notify,
   type Actor,
+  type Role,
 } from "./db.js";
 import { id, text, long } from "./admin.js";
 import { presence } from "./presence.js";
+const verifyLimit = rateLimit({
+  windowMs: 60000,
+  limit: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many verification requests" },
+});
+const verificationCode = z
+  .string()
+  .trim()
+  .min(1)
+  .max(120)
+  .regex(/^[a-zA-Z0-9-]+$/);
+export const publicCertificates = Router();
+publicCertificates.get(
+  "/certificates/verify/:code",
+  verifyLimit,
+  async (req, res) => {
+    const code = verificationCode.parse(req.params.code);
+    const cert = await db.certificate.findUniqueOrThrow({
+      where: { verification: code },
+      select: {
+        award: true,
+        verification: true,
+        revoked: true,
+        createdAt: true,
+        employee: { select: { name: true } },
+        project: { select: { name: true } },
+      },
+    });
+    res.json({
+      valid: !cert.revoked,
+      revoked: cert.revoked,
+      award: cert.award,
+      verification: cert.verification,
+      issuedAt: cert.createdAt,
+      recipientName: cert.employee.name,
+      projectName: cert.project?.name ?? null,
+    });
+  },
+);
 export const portal = Router();
 async function snapshot(a: Actor) {
   const members = await db.user.findMany({
@@ -50,9 +94,32 @@ async function snapshot(a: Actor) {
   ] = await Promise.all([
     db.user.findUniqueOrThrow({ where: { id: a.id }, select: profile }),
     db.setting.findUnique({ where: { key: "name" } }),
-    db.role.findMany({
-      select: { id: true, name: true, permissions: a.admin },
-    }),
+    a.admin
+      ? db.role.findMany({
+          select: {
+            id: true,
+            name: true,
+            permissions: true,
+            rolePermissions: {
+              select: {
+                isCeiling: true,
+                isEnabled: true,
+                permission: { select: { code: true } },
+              },
+            },
+          },
+        })
+      : db.role.findMany({ select: { id: true, name: true } }).then((rows) =>
+          rows.map((row) => ({
+            ...row,
+            permissions: undefined as unknown,
+            rolePermissions: [] as {
+              isCeiling: boolean;
+              isEnabled: boolean;
+              permission: { code: string };
+            }[],
+          })),
+        ),
     db.team.findMany({
       where: { id: { in: a.teams } },
       include: { teamMember_team: { select: { userId: true } } },
@@ -159,8 +226,30 @@ async function snapshot(a: Actor) {
   return {
     me: { ...me, role: a.role, permissions: a.permissions },
     org: org?.value || "KRYADHA R&D LABS",
-    roles: r,
-    limits: a.admin ? roles : undefined,
+    roles: r.map((role) => ({
+      id: role.id,
+      name: role.name,
+      ...(a.admin ? { permissions: extractRolePermissions(role) } : {}),
+    })),
+    limits: a.admin
+      ? Object.fromEntries(
+          r.map((role) => {
+            const fallback =
+              (roles[role.name as Role] as string[] | undefined) ?? [];
+            const ceiling =
+              role.rolePermissions && role.rolePermissions.length > 0
+                ? role.rolePermissions
+                    .filter((rp) => rp.isCeiling)
+                    .map((rp) => rp.permission.code)
+                    .filter(
+                      (code) =>
+                        fallback.length === 0 || fallback.includes(code),
+                    )
+                : fallback;
+            return [role.name, ceiling];
+          }),
+        )
+      : undefined,
     members,
     teams,
     links,

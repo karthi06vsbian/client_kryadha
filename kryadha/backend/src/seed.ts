@@ -1,4 +1,12 @@
-import { db, roles, check } from "./db.js";
+import {
+  db,
+  roles,
+  permissionCatalog,
+  roleMetadata,
+  roleScopeKey,
+  check,
+  type Role,
+} from "./db.js";
 import bcrypt from "bcryptjs";
 const init = process.argv.includes("--bootstrap");
 check(
@@ -13,12 +21,56 @@ check(
   "Supply SEED_PASSWORD or BOOTSTRAP_PASSWORD",
 );
 const hash = await bcrypt.hash(secret, 12);
-for (const [name, permissions] of Object.entries(roles))
-  await db.role.upsert({
-    where: { name },
-    create: { name, permissions },
-    update: {},
+const permissionsByCode = new Map<string, number>();
+for (const perm of permissionCatalog) {
+  const row = await db.permission.upsert({
+    where: { code: perm.code },
+    create: perm,
+    update: {
+      resource: perm.resource,
+      action: perm.action,
+      description: perm.description,
+    },
   });
+  permissionsByCode.set(perm.code, row.id);
+}
+const rolesByName = new Map<Role, number>();
+for (const [name, permissions] of Object.entries(roles) as [Role, string[]][]) {
+  const meta = roleMetadata[name];
+  const roleRow = await db.role.upsert({
+    where: { name },
+    create: {
+      name,
+      permissions,
+      scopeType: meta.scopeType,
+      rank: meta.rank,
+      isSystem: true,
+    },
+    update: {
+      scopeType: meta.scopeType,
+      rank: meta.rank,
+      isSystem: true,
+    },
+  });
+  rolesByName.set(name, roleRow.id);
+  for (const code of permissions) {
+    const permissionId = permissionsByCode.get(code)!;
+    await db.rolePermission.upsert({
+      where: {
+        roleId_permissionId: { roleId: roleRow.id, permissionId },
+      },
+      create: {
+        roleId: roleRow.id,
+        permissionId,
+        isCeiling: true,
+        isEnabled: true,
+      },
+      update: {
+        isCeiling: true,
+      },
+    });
+  }
+}
 check((await db.user.count()) === 0, "Seed only an empty database");
 const date = (days: number) => new Date(Date.now() + 86400000 * days);
 const list = [
@@ -34,7 +86,7 @@ const list = [
   ["worker3", "Adi Raj", "WORKER", "Backend engineer"],
   ["worker4", "Maya Sen", "WORKER", "AI engineer"],
 ];
-const users = [];
+const users: number[] = [];
 for (const [username, name, role, designation] of init
   ? list.slice(0, 1)
   : list) {
@@ -59,7 +111,29 @@ for (const [username, name, role, designation] of init
     ).id,
   );
 }
+const assignRole = (
+  userId: number,
+  role: Role,
+  teamId?: number,
+  assignedById = users[0],
+) => {
+  const roleId = rolesByName.get(role)!;
+  const scopeKey = roleScopeKey(teamId);
+  return db.userRole.upsert({
+    where: { userId_roleId_scopeKey: { userId, roleId, scopeKey } },
+    create: {
+      userId,
+      roleId,
+      teamId: teamId ?? null,
+      scopeKey,
+      assignedById,
+    },
+    update: {},
+  });
+};
+await assignRole(users[0], "ADMIN");
 if (!init) {
+  await assignRole(users[1], "FOUNDER");
   for (let i = 0; i < 3; i++) {
     const chiefId = users[i === 0 ? 2 : 3],
       leaderId = users[i + 4],
@@ -76,8 +150,12 @@ if (!init) {
         ][i],
       },
     });
-    for (const userId of i ? [worker] : [worker, users[10]])
+    await assignRole(chiefId, "CHIEF", t.id);
+    await assignRole(leaderId, "TEAM_LEADER", t.id);
+    for (const userId of i ? [worker] : [worker, users[10]]) {
       await db.teamMember.create({ data: { userId, teamId: t.id } });
+      await assignRole(userId, "WORKER", t.id);
+    }
     const p = await db.project.create({
       data: {
         name: ["Vision benchmark", "Lab console", "Telemetry pipeline"][i],

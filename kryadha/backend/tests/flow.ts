@@ -141,3 +141,250 @@ test("role isolation and full assignment lifecycle", async () => {
   await admin("/auth/logout", {});
   await admin("/state", undefined, "GET", 401);
 });
+
+test("role mapping, ceilings, session revocation, last-admin protection, registration verification, and certificate lookup", async () => {
+  const pass = process.env.SEED_PASSWORD;
+  assert.ok(pass && process.env.NODE_ENV !== "production");
+  const admin = client(),
+    founder = client(),
+    chief = client(),
+    chief2 = client(),
+    worker = client();
+
+  await admin("/auth/login", { login: "admin", password: pass });
+  await founder("/auth/login", { login: "founder", password: pass });
+  await chief("/auth/login", { login: "chief", password: pass });
+  await chief2("/auth/login", { login: "chief2", password: pass });
+  await worker("/auth/login", { login: "worker", password: pass });
+
+  const state = await admin("/state");
+  const roleByName = (name: string) =>
+    state.roles.find((r: { name: string }) => r.name === name);
+  const memberId = (username: string) =>
+    state.members.find((m: { username: string }) => m.username === username).id;
+  const adminRole = roleByName("ADMIN"),
+    founderRole = roleByName("FOUNDER"),
+    chiefRole = roleByName("CHIEF"),
+    workerRole = roleByName("WORKER");
+  const activeTeam = state.teams[0],
+    activeProject = state.projects[0];
+
+  // 1. Permission ceilings & session revocation on PATCH /roles/:id
+  await admin("/roles/" + adminRole.id, { permissions: ["admin"] }, "PATCH", 400);
+  await admin(
+    "/roles/" + founderRole.id,
+    { permissions: ["projects"] },
+    "PATCH",
+    400,
+  );
+  await admin(
+    "/roles/" + workerRole.id,
+    { permissions: ["work", "assign"] },
+    "PATCH",
+    400,
+  );
+
+  const originalChiefPerms: string[] = [...chiefRole.permissions];
+  await admin(
+    "/roles/" + chiefRole.id,
+    { permissions: ["assign", "review", "supervise", "work"] },
+    "PATCH",
+  );
+  await chief("/state", undefined, "GET", 401);
+  await chief("/auth/refresh", {}, "POST", 401);
+  await chief("/auth/login", { login: "chief", password: pass });
+  const updatedChiefState = await chief("/state");
+  assert.ok(!updatedChiefState.me.permissions.includes("award"));
+  assert.ok(updatedChiefState.me.permissions.includes("supervise"));
+  await chief(
+    "/performance",
+    {
+      employeeId: memberId("worker"),
+      reason: "Should fail without award",
+      points: 5,
+      extraordinary: false,
+      eligible: false,
+    },
+    "POST",
+    403,
+  );
+  await admin(
+    "/roles/" + chiefRole.id,
+    { permissions: originalChiefPerms },
+    "PATCH",
+  );
+  await chief("/state", undefined, "GET", 401);
+  await chief("/auth/login", { login: "chief", password: pass });
+  assert.ok((await chief("/state")).me.permissions.includes("award"));
+
+  // 2. Last-admin protection & UserRole sync on saveMember
+  const key = "rbac" + Date.now();
+  await admin("/users/" + state.me.id, { active: false }, "PATCH", 400);
+  await admin(
+    "/users/" + state.me.id,
+    { roleId: workerRole.id },
+    "PATCH",
+    400,
+  );
+  const admin2User = await admin("/users", {
+    name: "Second Admin",
+    username: key + "adm2",
+    employeeId: key + "ADM2",
+    email: key + "adm2@example.test",
+    password: pass,
+    joined: new Date(),
+    phone: "",
+    designation: "Admin",
+    active: true,
+    roleId: adminRole.id,
+  });
+  const admin2 = client();
+  assert.equal(
+    (await admin2("/auth/login", { login: key + "adm2", password: pass }))
+      .force,
+    true,
+  );
+  await admin2("/auth/password", { current: pass, password: pass + "-2nd" });
+  await admin2("/auth/login", {
+    login: key + "adm2",
+    password: pass + "-2nd",
+  });
+  assert.equal((await admin2("/state")).me.role, "ADMIN");
+  await admin("/users/" + admin2User.id, { active: false }, "PATCH");
+  await admin2("/state", undefined, "GET", 401);
+
+  // 3. Team UserRole sync on saveTeam
+  const syncedTeam = await admin("/teams", {
+    name: key + "-team",
+    chiefId: memberId("chief"),
+    leaderId: memberId("leader"),
+    status: "Active",
+    description: "Role mapping team test",
+  });
+  assert.ok(
+    (await chief("/state")).teams.some(
+      (t: { id: number }) => t.id === syncedTeam.id,
+    ),
+  );
+  await admin(
+    "/teams/" + syncedTeam.id,
+    { chiefId: memberId("chief2") },
+    "PATCH",
+  );
+  assert.ok(
+    !(await chief("/state")).teams.some(
+      (t: { id: number }) => t.id === syncedTeam.id,
+    ),
+  );
+  assert.ok(
+    (await chief2("/state")).teams.some(
+      (t: { id: number }) => t.id === syncedTeam.id,
+    ),
+  );
+  await admin("/teams/" + syncedTeam.id, { status: "Archived" }, "PATCH");
+
+  // 4. Self-registration -> Admin verification -> Login flow (approve & reject)
+  const reg1 = client(),
+    reg2 = client();
+  const reg1User = await reg1(
+    "/auth/register",
+    {
+      name: "Pending Approve",
+      username: key + "u1",
+      employeeId: key + "E1",
+      email: key + "u1@example.test",
+      password: pass,
+      phone: "1234567890",
+      designation: "Researcher",
+    },
+    "POST",
+    201,
+  );
+  assert.equal(reg1User.pendingApproval, true);
+  assert.equal(reg1User.active, false);
+  await reg1("/state", undefined, "GET", 401);
+
+  const reg2User = await reg2(
+    "/auth/register",
+    {
+      name: "Pending Reject",
+      username: key + "u2",
+      email: key + "u2@example.test",
+      password: pass,
+      roleId: adminRole.id,
+      active: true,
+    },
+    "POST",
+    201,
+  );
+  assert.equal(reg2User.pendingApproval, true);
+  assert.equal(reg2User.active, false);
+
+  await reg1("/auth/login", { login: key + "u1", password: pass }, "POST", 401);
+  await worker("/registrations", undefined, "GET", 403);
+
+  const pending = await admin("/registrations");
+  assert.ok(
+    pending.items.some((u: { id: number }) => u.id === reg1User.id) &&
+      pending.items.some((u: { id: number }) => u.id === reg2User.id),
+  );
+
+  await admin("/registrations/" + reg2User.id + "/verify", {
+    approved: false,
+    reason: "Rejected in test",
+  });
+  await reg2("/auth/login", { login: key + "u2", password: pass }, "POST", 401);
+
+  await admin("/registrations/" + reg1User.id + "/verify", {
+    approved: true,
+    roleId: workerRole.id,
+    teamId: activeTeam.id,
+  });
+  const pendingAfter = await admin("/registrations");
+  assert.ok(
+    !pendingAfter.items.some((u: { id: number }) => u.id === reg1User.id) &&
+      !pendingAfter.items.some((u: { id: number }) => u.id === reg2User.id),
+  );
+
+  const logged = await reg1("/auth/login", {
+    login: key + "u1",
+    password: pass,
+  });
+  assert.equal(logged.force, false);
+  assert.equal(logged.path, "/workspace");
+  const reg1State = await reg1("/state");
+  assert.equal(reg1State.me.role, "WORKER");
+  assert.ok(
+    reg1State.teams.some((t: { id: number }) => t.id === activeTeam.id),
+  );
+  await admin("/users/" + reg1User.id, { active: false }, "PATCH");
+
+  // 5. Certificate verification lookup (public, revoked, 404, no PII)
+  const cert = await founder("/certificates", {
+    employeeId: memberId("worker"),
+    award: "Excellence " + key,
+    reason: "Private internal reason " + key,
+    projectId: activeProject.id,
+  });
+  const pub = client();
+  const verified = await pub("/certificates/verify/" + cert.verification);
+  assert.equal(verified.valid, true);
+  assert.equal(verified.revoked, false);
+  assert.equal(verified.award, cert.award);
+  assert.equal(verified.verification, cert.verification);
+  assert.ok(verified.issuedAt);
+  assert.equal(verified.recipientName, "Kavin Anand");
+  assert.equal(verified.projectName, activeProject.name);
+  assert.equal(verified.reason, undefined);
+  assert.equal(verified.email, undefined);
+  assert.equal(verified.phone, undefined);
+  assert.equal(verified.employeeId, undefined);
+  assert.ok(!JSON.stringify(verified).includes("example.test"));
+
+  await admin("/certificates/" + cert.id, { revoked: true }, "PATCH");
+  const revokedView = await pub("/certificates/verify/" + cert.verification);
+  assert.equal(revokedView.valid, false);
+  assert.equal(revokedView.revoked, true);
+
+  await pub("/certificates/verify/missing-" + key, undefined, "GET", 404);
+});

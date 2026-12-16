@@ -10,7 +10,7 @@ import { createServer } from "node:http";
 import { ZodError } from "zod";
 import { db, check, notify } from "./db.js";
 import { auth, account, guard } from "./auth.js";
-import { portal } from "./portal.js";
+import { portal, publicCertificates } from "./portal.js";
 import { admin } from "./admin.js";
 import { work } from "./work.js";
 import { files } from "./files.js";
@@ -54,6 +54,7 @@ app.use("/api", (req, res, next) => {
   next();
 });
 app.use("/api/auth", auth);
+app.use("/api", publicCertificates);
 app.use(
   "/api",
   guard,

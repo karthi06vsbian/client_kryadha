@@ -6,15 +6,81 @@ datasource db {
   provider = "mysql"
 }
 
+enum RoleScope {
+  GLOBAL
+  TEAM
+  PROJECT
+}
+
 model Role {
-  id          Int      @id @default(autoincrement())
-  name        String   @unique
-  permissions Json
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  user_role   User[]   @relation("Userrole")
+  id              Int              @id @default(autoincrement())
+  name            String           @unique
+  scopeType       RoleScope        @default(TEAM)
+  rank            Int              @default(0)
+  isSystem        Boolean          @default(true)
+  permissions     Json
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  user_role       User[]           @relation("Userrole")
+  rolePermissions RolePermission[]
+  userRoles       UserRole[]
 
   @@map("roles")
+}
+
+model Permission {
+  id              Int              @id @default(autoincrement())
+  code            String           @unique
+  resource        String
+  action          String
+  description     String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  rolePermissions RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  id           Int        @id @default(autoincrement())
+  roleId       Int
+  permissionId Int
+  isCeiling    Boolean    @default(true)
+  isEnabled    Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+  @@index([permissionId])
+  @@map("role_permissions")
+}
+
+model UserRole {
+  id           Int       @id @default(autoincrement())
+  userId       Int
+  roleId       Int
+  teamId       Int?
+  projectId    Int?
+  scopeKey     String    @default("GLOBAL")
+  assignedById Int?
+  expiresAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  user         User      @relation("UserRoleUser", fields: [userId], references: [id], onDelete: Cascade)
+  role         Role      @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  team         Team?     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  project      Project?  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assignedBy   User?     @relation("UserRoleAssigner", fields: [assignedById], references: [id], onDelete: SetNull)
+
+  @@unique([userId, roleId, scopeKey])
+  @@index([userId])
+  @@index([roleId])
+  @@index([teamId])
+  @@index([projectId])
+  @@index([userId, expiresAt])
+  @@map("user_roles")
 }
 
 model User {
@@ -27,6 +93,7 @@ model User {
   designation          String
   joined               DateTime
   active               Boolean        @default(true)
+  pendingApproval      Boolean        @default(false)
   passwordHash         String
   force                Boolean        @default(true)
   failed               Int            @default(0)
@@ -74,9 +141,12 @@ model User {
   invitation_user      Invitation[]   @relation("Invitationuser")
   employeeDraft        EmployeeDraft?
   savedWord            SavedWord[]
+  userRoles            UserRole[]     @relation("UserRoleUser")
+  assignedRoles        UserRole[]     @relation("UserRoleAssigner")
 
   @@index([roleId])
   @@index([active, name])
+  @@index([pendingApproval, active])
   @@map("users")
 }
 
@@ -96,6 +166,7 @@ model Team {
   task_team        Task[]        @relation("Taskteam")
   assignment_team  Assignment[]  @relation("Assignmentteam")
   activity_team    Activity[]    @relation("Activityteam")
+  userRoles        UserRole[]
 
   @@index([chiefId])
   @@index([leaderId])
@@ -142,6 +213,7 @@ model Project {
   file_project        File[]        @relation("Fileproject")
   event_project       Event[]       @relation("Eventproject")
   meeting_project     Meeting[]     @relation("Meetingproject")
+  userRoles           UserRole[]
 
   @@index([chiefId])
   @@index([leadId])
