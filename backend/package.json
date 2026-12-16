@@ -1,0 +1,41 @@
+{
+  "name": "api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "prisma generate",
+    "migrate": "prisma migrate deploy",
+    "seed": "node --import tsx src/seed.ts",
+    "dev": "node --watch --import tsx src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "test": "node --import tsx --test tests/*.ts"
+  },
+  "dependencies": {
+    "@prisma/adapter-mariadb": "7.8.0",
+    "@prisma/client": "7.8.0",
+    "bcryptjs": "^3",
+    "cors": "^2",
+    "dotenv": "^17",
+    "express": "^5",
+    "express-rate-limit": "^8",
+    "helmet": "^8",
+    "html-to-docx": "^2.0.0",
+    "jsonwebtoken": "^9",
+    "multer": "^2",
+    "pino-http": "^11",
+    "sanitize-html": "^2",
+    "sharp": "^0.35.6",
+    "socket.io": "^4",
+    "zod": "^4"
+  },
+  "devDependencies": {
+    "@types/cors": "^2",
+    "@types/express": "^5",
+    "@types/jsonwebtoken": "^9",
+    "@types/multer": "^2",
+    "@types/sanitize-html": "^2",
+    "prisma": "7.8.0",
+    "tsx": "^4"
+  }
+}

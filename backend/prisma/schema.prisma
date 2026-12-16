@@ -1,0 +1,662 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model Role {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  permissions Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user_role   User[]   @relation("Userrole")
+
+  @@map("roles")
+}
+
+model User {
+  id                   Int            @id @default(autoincrement())
+  employeeId           String         @unique
+  username             String         @unique
+  email                String         @unique
+  name                 String
+  phone                String
+  designation          String
+  joined               DateTime
+  active               Boolean        @default(true)
+  passwordHash         String
+  force                Boolean        @default(true)
+  failed               Int            @default(0)
+  lockedUntil          DateTime?
+  lastLogin            DateTime?
+  photo                String?
+  theme                String         @default("system")
+  alerts               Boolean        @default(true)
+  resetRequested       Boolean        @default(false)
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+  roleId               Int
+  role                 Role           @relation("Userrole", fields: [roleId], references: [id])
+  team_chief           Team[]         @relation("Teamchief")
+  team_leader          Team[]         @relation("Teamleader")
+  teamMember_user      TeamMember[]   @relation("TeamMemberuser")
+  project_chief        Project[]      @relation("Projectchief")
+  project_lead         Project[]      @relation("Projectlead")
+  task_assignee        Task[]         @relation("Taskassignee")
+  task_creator         Task[]         @relation("Taskcreator")
+  assignment_assignee  Assignment[]   @relation("Assignmentassignee")
+  assignment_actor     Assignment[]   @relation("Assignmentactor")
+  comment_author       Comment[]      @relation("Commentauthor")
+  submission_author    Submission[]   @relation("Submissionauthor")
+  submission_reviewer  Submission[]   @relation("Submissionreviewer")
+  version_author       Version[]      @relation("Versionauthor")
+  workspace_user       Workspace[]    @relation("Workspaceuser")
+  work_user            Work[]         @relation("Workuser")
+  schedule_user        Schedule[]     @relation("Scheduleuser")
+  activity_actor       Activity[]     @relation("Activityactor")
+  notification_user    Notification[] @relation("Notificationuser")
+  correction_sender    Correction[]   @relation("Correctionsender")
+  correction_employee  Correction[]   @relation("Correctionemployee")
+  credit_employee      Credit[]       @relation("Creditemployee")
+  credit_issuer        Credit[]       @relation("Creditissuer")
+  review_employee      Review[]       @relation("Reviewemployee")
+  review_issuer        Review[]       @relation("Reviewissuer")
+  certificate_employee Certificate[]  @relation("Certificateemployee")
+  certificate_issuer   Certificate[]  @relation("Certificateissuer")
+  file_owner           File[]         @relation("Fileowner")
+  audit_actor          Audit[]        @relation("Auditactor")
+  session_user         Session[]      @relation("Sessionuser")
+  conversation_user    Conversation[] @relation("Conversationuser")
+  meeting_host         Meeting[]      @relation("Meetinghost")
+  invitation_user      Invitation[]   @relation("Invitationuser")
+  employeeDraft        EmployeeDraft?
+  savedWord            SavedWord[]
+
+  @@index([roleId])
+  @@index([active, name])
+  @@map("users")
+}
+
+model Team {
+  id               Int           @id @default(autoincrement())
+  name             String        @unique
+  description      String        @db.Text
+  status           String        @default("Active")
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  chiefId          Int
+  chief            User          @relation("Teamchief", fields: [chiefId], references: [id])
+  leaderId         Int
+  leader           User          @relation("Teamleader", fields: [leaderId], references: [id])
+  teamMember_team  TeamMember[]  @relation("TeamMemberteam")
+  projectTeam_team ProjectTeam[] @relation("ProjectTeamteam")
+  task_team        Task[]        @relation("Taskteam")
+  assignment_team  Assignment[]  @relation("Assignmentteam")
+  activity_team    Activity[]    @relation("Activityteam")
+
+  @@index([chiefId])
+  @@index([leaderId])
+  @@map("teams")
+}
+
+model TeamMember {
+  id        Int      @id @default(autoincrement())
+  since     DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  teamId    Int
+  team      Team     @relation("TeamMemberteam", fields: [teamId], references: [id])
+  userId    Int
+  user      User     @relation("TeamMemberuser", fields: [userId], references: [id])
+
+  @@unique([teamId, userId])
+  @@index([teamId])
+  @@index([userId])
+  @@map("team_members")
+}
+
+model Project {
+  id                  Int           @id @default(autoincrement())
+  name                String
+  code                String        @unique
+  description         String        @db.Text
+  clientRef           String?       @unique
+  requirements        String        @db.Text
+  priority            String
+  start               DateTime
+  deadline            DateTime
+  status              String
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+  chiefId             Int
+  chief               User          @relation("Projectchief", fields: [chiefId], references: [id])
+  leadId              Int
+  lead                User          @relation("Projectlead", fields: [leadId], references: [id])
+  projectTeam_project ProjectTeam[] @relation("ProjectTeamproject")
+  task_project        Task[]        @relation("Taskproject")
+  activity_project    Activity[]    @relation("Activityproject")
+  certificate_project Certificate[] @relation("Certificateproject")
+  file_project        File[]        @relation("Fileproject")
+  event_project       Event[]       @relation("Eventproject")
+  meeting_project     Meeting[]     @relation("Meetingproject")
+
+  @@index([chiefId])
+  @@index([leadId])
+  @@index([status, deadline])
+  @@map("projects")
+}
+
+model ProjectTeam {
+  id         Int      @id @default(autoincrement())
+  assignedAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  projectId  Int
+  project    Project  @relation("ProjectTeamproject", fields: [projectId], references: [id])
+  teamId     Int
+  team       Team     @relation("ProjectTeamteam", fields: [teamId], references: [id])
+
+  @@unique([projectId, teamId])
+  @@index([projectId])
+  @@index([teamId])
+  @@map("project_teams")
+}
+
+model Task {
+  id                Int            @id @default(autoincrement())
+  title             String
+  description       String         @db.Text
+  requirements      String         @db.Text
+  priority          String
+  start             DateTime
+  deadline          DateTime
+  status            String         @default("Assigned")
+  progress          Int            @default(0)
+  mode              String
+  rework            Int            @default(0)
+  completedAt       DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  projectId         Int
+  project           Project        @relation("Taskproject", fields: [projectId], references: [id])
+  teamId            Int
+  team              Team           @relation("Taskteam", fields: [teamId], references: [id])
+  assigneeId        Int
+  assignee          User           @relation("Taskassignee", fields: [assigneeId], references: [id])
+  creatorId         Int
+  creator           User           @relation("Taskcreator", fields: [creatorId], references: [id])
+  parentId          Int?
+  parent            Task?          @relation("Taskparent", fields: [parentId], references: [id])
+  task_parent       Task[]         @relation("Taskparent")
+  assignment_task   Assignment[]   @relation("Assignmenttask")
+  comment_task      Comment[]      @relation("Commenttask")
+  submission_task   Submission[]   @relation("Submissiontask")
+  document_task     Document[]     @relation("Documenttask")
+  workspace_task    Workspace[]    @relation("Workspacetask")
+  work_task         Work[]         @relation("Worktask")
+  activity_task     Activity[]     @relation("Activitytask")
+  notification_task Notification[] @relation("Notificationtask")
+  correction_task   Correction[]   @relation("Correctiontask")
+  credit_task       Credit[]       @relation("Credittask")
+  review_task       Review[]       @relation("Reviewtask")
+  file_task         File[]         @relation("Filetask")
+  conversation_task Conversation[] @relation("Conversationtask")
+
+  @@index([projectId])
+  @@index([teamId])
+  @@index([assigneeId])
+  @@index([creatorId])
+  @@index([parentId])
+  @@index([assigneeId, status, deadline])
+  @@map("tasks")
+}
+
+model Assignment {
+  id         Int      @id @default(autoincrement())
+  reason     String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  taskId     Int
+  task       Task     @relation("Assignmenttask", fields: [taskId], references: [id])
+  teamId     Int
+  team       Team     @relation("Assignmentteam", fields: [teamId], references: [id])
+  assigneeId Int
+  assignee   User     @relation("Assignmentassignee", fields: [assigneeId], references: [id])
+  actorId    Int
+  actor      User     @relation("Assignmentactor", fields: [actorId], references: [id])
+
+  @@index([taskId])
+  @@index([teamId])
+  @@index([assigneeId])
+  @@index([actorId])
+  @@map("task_assignments")
+}
+
+model Comment {
+  id        Int      @id @default(autoincrement())
+  message   String   @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  taskId    Int
+  task      Task     @relation("Commenttask", fields: [taskId], references: [id])
+  authorId  Int
+  author    User     @relation("Commentauthor", fields: [authorId], references: [id])
+
+  @@index([taskId])
+  @@index([authorId])
+  @@map("task_comments")
+}
+
+model Submission {
+  id         Int       @id @default(autoincrement())
+  message    String    @db.Text
+  status     String    @default("Pending")
+  feedback   String?   @db.Text
+  reviewedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  taskId     Int
+  task       Task      @relation("Submissiontask", fields: [taskId], references: [id])
+  authorId   Int
+  author     User      @relation("Submissionauthor", fields: [authorId], references: [id])
+  reviewerId Int?
+  reviewer   User?     @relation("Submissionreviewer", fields: [reviewerId], references: [id])
+  versionId  Int
+  version    Version   @relation("Submissionversion", fields: [versionId], references: [id])
+
+  @@index([taskId])
+  @@index([authorId])
+  @@index([reviewerId])
+  @@index([versionId])
+  @@map("task_submissions")
+}
+
+model Document {
+  id               Int       @id @default(autoincrement())
+  content          String    @db.MediumText
+  language         String
+  revision         Int       @default(0)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  taskId           Int
+  task             Task      @relation("Documenttask", fields: [taskId], references: [id])
+  version_document Version[] @relation("Versiondocument")
+
+  @@unique([taskId])
+  @@index([taskId])
+  @@map("documents")
+}
+
+model Version {
+  id                  Int          @id @default(autoincrement())
+  content             String       @db.MediumText
+  language            String
+  revision            Int
+  reason              String
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+  documentId          Int
+  document            Document     @relation("Versiondocument", fields: [documentId], references: [id])
+  authorId            Int
+  author              User         @relation("Versionauthor", fields: [authorId], references: [id])
+  submission_version  Submission[] @relation("Submissionversion")
+  correction_snapshot Correction[] @relation("Correctionsnapshot")
+
+  @@unique([documentId, revision])
+  @@index([documentId])
+  @@index([authorId])
+  @@map("document_versions")
+}
+
+model Workspace {
+  id         Int       @id @default(autoincrement())
+  lastActive DateTime
+  ended      DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  taskId     Int
+  task       Task      @relation("Workspacetask", fields: [taskId], references: [id])
+  userId     Int
+  user       User      @relation("Workspaceuser", fields: [userId], references: [id])
+
+  @@index([taskId])
+  @@index([userId])
+  @@map("workspace_sessions")
+}
+
+model Work {
+  id        Int       @id @default(autoincrement())
+  ended     DateTime?
+  minutes   Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  userId    Int
+  user      User      @relation("Workuser", fields: [userId], references: [id])
+  taskId    Int
+  task      Task      @relation("Worktask", fields: [taskId], references: [id])
+
+  @@index([userId])
+  @@index([taskId])
+  @@map("work_sessions")
+}
+
+model Schedule {
+  id        Int      @id @default(autoincrement())
+  day       Int
+  available Boolean
+  start     String
+  end       String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId    Int
+  user      User     @relation("Scheduleuser", fields: [userId], references: [id])
+
+  @@unique([userId, day])
+  @@index([userId])
+  @@map("employee_schedules")
+}
+
+model Activity {
+  id        Int      @id @default(autoincrement())
+  action    String
+  detail    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  actorId   Int
+  actor     User     @relation("Activityactor", fields: [actorId], references: [id])
+  taskId    Int?
+  task      Task?    @relation("Activitytask", fields: [taskId], references: [id])
+  projectId Int?
+  project   Project? @relation("Activityproject", fields: [projectId], references: [id])
+  teamId    Int?
+  team      Team?    @relation("Activityteam", fields: [teamId], references: [id])
+
+  @@index([actorId])
+  @@index([taskId])
+  @@index([projectId])
+  @@index([teamId])
+  @@map("activity_logs")
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  title     String
+  message   String   @db.Text
+  seen      Boolean  @default(false)
+  dedupe    String?  @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId    Int
+  user      User     @relation("Notificationuser", fields: [userId], references: [id])
+  taskId    Int?
+  task      Task?    @relation("Notificationtask", fields: [taskId], references: [id])
+
+  @@index([userId])
+  @@index([taskId])
+  @@index([userId, seen, createdAt])
+  @@map("notifications")
+}
+
+model Correction {
+  id             Int       @id @default(autoincrement())
+  message        String    @db.Text
+  status         String    @default("Sent")
+  acknowledgedAt DateTime?
+  appliedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  senderId       Int
+  sender         User      @relation("Correctionsender", fields: [senderId], references: [id])
+  employeeId     Int
+  employee       User      @relation("Correctionemployee", fields: [employeeId], references: [id])
+  taskId         Int
+  task           Task      @relation("Correctiontask", fields: [taskId], references: [id])
+  snapshotId     Int?
+  snapshot       Version?  @relation("Correctionsnapshot", fields: [snapshotId], references: [id])
+
+  @@index([senderId])
+  @@index([employeeId])
+  @@index([taskId])
+  @@index([snapshotId])
+  @@map("supervisor_corrections")
+}
+
+model Credit {
+  id            Int      @id @default(autoincrement())
+  points        Int
+  reason        String
+  extraordinary Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  employeeId    Int
+  employee      User     @relation("Creditemployee", fields: [employeeId], references: [id])
+  issuerId      Int
+  issuer        User     @relation("Creditissuer", fields: [issuerId], references: [id])
+  taskId        Int?
+  task          Task?    @relation("Credittask", fields: [taskId], references: [id])
+
+  @@index([employeeId])
+  @@index([issuerId])
+  @@index([taskId])
+  @@map("credits")
+}
+
+model Review {
+  id         Int      @id @default(autoincrement())
+  grade      String
+  reason     String   @db.Text
+  eligible   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  employeeId Int
+  employee   User     @relation("Reviewemployee", fields: [employeeId], references: [id])
+  issuerId   Int
+  issuer     User     @relation("Reviewissuer", fields: [issuerId], references: [id])
+  taskId     Int?
+  task       Task?    @relation("Reviewtask", fields: [taskId], references: [id])
+
+  @@index([employeeId])
+  @@index([issuerId])
+  @@index([taskId])
+  @@map("performance_reviews")
+}
+
+model Certificate {
+  id           Int      @id @default(autoincrement())
+  award        String
+  reason       String   @db.Text
+  verification String   @unique
+  revoked      Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  employeeId   Int
+  employee     User     @relation("Certificateemployee", fields: [employeeId], references: [id])
+  issuerId     Int
+  issuer       User     @relation("Certificateissuer", fields: [issuerId], references: [id])
+  projectId    Int?
+  project      Project? @relation("Certificateproject", fields: [projectId], references: [id])
+
+  @@index([employeeId])
+  @@index([issuerId])
+  @@index([projectId])
+  @@map("certificates")
+}
+
+model File {
+  id         Int      @id @default(autoincrement())
+  name       String
+  storageKey String   @unique
+  size       Int
+  type       String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  ownerId    Int
+  owner      User     @relation("Fileowner", fields: [ownerId], references: [id])
+  taskId     Int?
+  task       Task?    @relation("Filetask", fields: [taskId], references: [id])
+  projectId  Int?
+  project    Project? @relation("Fileproject", fields: [projectId], references: [id])
+
+  @@index([ownerId])
+  @@index([taskId])
+  @@index([projectId])
+  @@map("files")
+}
+
+model Audit {
+  id        Int      @id @default(autoincrement())
+  action    String
+  entity    String
+  entityId  Int?
+  ip        String?
+  meta      Json?
+  security  Boolean
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  actorId   Int?
+  actor     User?    @relation("Auditactor", fields: [actorId], references: [id])
+
+  @@index([actorId])
+  @@index([security, createdAt])
+  @@map("audit_logs")
+}
+
+model Session {
+  id         Int      @id @default(autoincrement())
+  digest     String   @unique
+  expires    DateTime
+  revoked    Boolean  @default(false)
+  remember   Boolean
+  lastActive DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  userId     Int
+  user       User     @relation("Sessionuser", fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([userId, revoked])
+  @@map("login_sessions")
+}
+
+model Setting {
+  id        Int      @id @default(autoincrement())
+  key       String   @unique
+  value     String   @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("system_settings")
+}
+
+model Conversation {
+  id                   Int       @id @default(autoincrement())
+  title                String
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  userId               Int
+  user                 User      @relation("Conversationuser", fields: [userId], references: [id])
+  taskId               Int?
+  task                 Task?     @relation("Conversationtask", fields: [taskId], references: [id])
+  message_conversation Message[] @relation("Messageconversation")
+
+  @@index([userId])
+  @@index([taskId])
+  @@map("ai_conversations")
+}
+
+model Message {
+  id             Int          @id @default(autoincrement())
+  content        String       @db.MediumText
+  role           String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  conversationId Int
+  conversation   Conversation @relation("Messageconversation", fields: [conversationId], references: [id])
+
+  @@index([conversationId])
+  @@map("ai_messages")
+}
+
+model Event {
+  id         Int      @id @default(autoincrement())
+  externalId String   @unique
+  kind       String
+  payload    Json
+  status     String   @default("Queued")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  projectId  Int?
+  project    Project? @relation("Eventproject", fields: [projectId], references: [id])
+
+  @@index([projectId])
+  @@map("integration_events")
+}
+
+model Meeting {
+  id                 Int          @id @default(autoincrement())
+  code               String       @unique
+  expires            DateTime
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  projectId          Int
+  project            Project      @relation("Meetingproject", fields: [projectId], references: [id])
+  hostId             Int
+  host               User         @relation("Meetinghost", fields: [hostId], references: [id])
+  invitation_meeting Invitation[] @relation("Invitationmeeting")
+
+  @@index([projectId])
+  @@index([hostId])
+  @@map("meetings")
+}
+
+model Invitation {
+  id        Int      @id @default(autoincrement())
+  tokenHash String   @unique
+  expires   DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  meetingId Int
+  meeting   Meeting  @relation("Invitationmeeting", fields: [meetingId], references: [id])
+  userId    Int
+  user      User     @relation("Invitationuser", fields: [userId], references: [id])
+
+  @@unique([meetingId, userId])
+  @@index([meetingId])
+  @@index([userId])
+  @@map("meeting_invites")
+}
+
+model EmployeeDraft {
+  userId    Int      @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  revision  Int      @default(0)
+  content   String   @db.MediumText
+  updatedAt DateTime @updatedAt
+
+  @@map("employee_drafts")
+}
+
+model CompanyDrive {
+  id             Int    @id
+  encryptedToken String @db.Text
+  folderId       String
+
+  @@map("company_drive")
+}
+
+model SavedWord {
+  id        Int      @id @default(autoincrement())
+  ownerId   Int
+  owner     User     @relation(fields: [ownerId], references: [id])
+  name      String
+  remoteId  String   @unique
+  bytes     Bytes    @db.MediumBlob
+  expiresAt DateTime
+
+  @@index([ownerId, expiresAt])
+  @@index([expiresAt])
+  @@map("saved_word_files")
+}

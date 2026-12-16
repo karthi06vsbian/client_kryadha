@@ -1,0 +1,166 @@
+import { db, roles, check } from "./db.js";
+import bcrypt from "bcryptjs";
+const init = process.argv.includes("--bootstrap");
+check(
+  process.env.NODE_ENV !== "production" || init,
+  "Development seed disabled",
+);
+const secret = init
+  ? process.env.BOOTSTRAP_PASSWORD
+  : process.env.SEED_PASSWORD;
+check(
+  secret && secret.length >= 12,
+  "Supply SEED_PASSWORD or BOOTSTRAP_PASSWORD",
+);
+const hash = await bcrypt.hash(secret, 12);
+for (const [name, permissions] of Object.entries(roles))
+  await db.role.upsert({
+    where: { name },
+    create: { name, permissions },
+    update: {},
+  });
+check((await db.user.count()) === 0, "Seed only an empty database");
+const date = (days: number) => new Date(Date.now() + 86400000 * days);
+const list = [
+  ["admin", "Ira Raman", "ADMIN", "Systems administrator"],
+  ["founder", "Arjun Nair", "FOUNDER", "Founder"],
+  ["chief", "Meera Rao", "CHIEF", "Research director"],
+  ["chief2", "Ravi Dev", "CHIEF", "Engineering director"],
+  ["leader", "Nila Das", "TEAM_LEADER", "Research lead"],
+  ["leader2", "Asha Roy", "TEAM_LEADER", "Product lead"],
+  ["leader3", "Dev Kumar", "TEAM_LEADER", "Platform lead"],
+  ["worker", "Kavin Anand", "WORKER", "Research engineer"],
+  ["worker2", "Tara Iyer", "WORKER", "Designer"],
+  ["worker3", "Adi Raj", "WORKER", "Backend engineer"],
+  ["worker4", "Maya Sen", "WORKER", "AI engineer"],
+];
+const users = [];
+for (const [username, name, role, designation] of init
+  ? list.slice(0, 1)
+  : list) {
+  users.push(
+    (
+      await db.user.create({
+        data: {
+          username,
+          name: init ? "Portal administrator" : name,
+          employeeId: "KR-" + (1001 + users.length),
+          role: { connect: { name: role } },
+          email: init
+            ? process.env.BOOTSTRAP_EMAIL!
+            : username + "@example.test",
+          phone: "",
+          designation,
+          joined: date(-60),
+          passwordHash: hash,
+          force: init,
+        },
+      })
+    ).id,
+  );
+}
+if (!init) {
+  for (let i = 0; i < 3; i++) {
+    const chiefId = users[i === 0 ? 2 : 3],
+      leaderId = users[i + 4],
+      worker = users[i + 7];
+    const t = await db.team.create({
+      data: {
+        name: ["Applied AI", "Product Design", "Infrastructure"][i],
+        chiefId,
+        leaderId,
+        description: [
+          "Vision and model evaluation",
+          "Interface research and design",
+          "Data and cloud systems",
+        ][i],
+      },
+    });
+    for (const userId of i ? [worker] : [worker, users[10]])
+      await db.teamMember.create({ data: { userId, teamId: t.id } });
+    const p = await db.project.create({
+      data: {
+        name: ["Vision benchmark", "Lab console", "Telemetry pipeline"][i],
+        code: "RD-0" + (i + 1),
+        description: t.description,
+        requirements: "Document findings and submit a reproducible handoff.",
+        leadId: leaderId,
+        chiefId,
+        priority: "High",
+        start: date(-12),
+        deadline: date(12 + i),
+        status: "Active",
+        projectTeam_project: { create: { teamId: t.id } },
+      },
+    });
+    for (let j = 0; j < 3; j++) {
+      const title = [
+        [
+          "Compare inference latency",
+          "Review sample labels",
+          "Prepare training notes",
+        ],
+        ["Explore navigation", "Audit tablet layouts", "Review accessibility"],
+        [
+          "Implement queue adapter",
+          "Map event contracts",
+          "Create deployment plan",
+        ],
+      ][i][j];
+      const assigneeId = j === 2 ? leaderId : worker,
+        creatorId = chiefId,
+        teamId = t.id;
+      const task = await db.task.create({
+        data: {
+          projectId: p.id,
+          title,
+          description: p.description,
+          requirements: p.requirements,
+          teamId,
+          assigneeId,
+          creatorId,
+          priority: j ? "Normal" : "High",
+          status: j === 0 ? "In Progress" : "Assigned",
+          progress: j ? 0 : 45 + i * 10,
+          start: date(-3),
+          deadline: date(i + j + 1),
+          mode: i === 2 || j === 0 ? "CODE" : "DOCUMENT",
+          assignment_task: {
+            create: {
+              assigneeId,
+              actorId: creatorId,
+              teamId,
+              reason: "Initial assignment",
+            },
+          },
+        },
+      });
+      await db.notification.create({
+        data: {
+          userId: assigneeId,
+          taskId: task.id,
+          title: "Task assigned",
+          message: title,
+        },
+      });
+    }
+    await db.schedule.create({
+      data: {
+        day: i,
+        userId: worker,
+        available: true,
+        start: "09:00",
+        end: "13:00",
+      },
+    });
+    await db.credit.create({
+      data: {
+        employeeId: worker,
+        issuerId: chiefId,
+        points: 5,
+        reason: "Research onboarding",
+      },
+    });
+  }
+}
+await db.$disconnect();

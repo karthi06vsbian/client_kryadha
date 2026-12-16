@@ -1,0 +1,23 @@
+{
+  "name": "kryadha",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "generate": "npm run generate -w backend",
+    "migrate": "npm run migrate -w backend",
+    "seed": "npm run seed -w backend",
+    "build": "npm run generate && npm run build -w backend && npm run build -w frontend",
+    "test": "npm test -w backend",
+    "dev": "concurrently -k \"npm run dev -w backend\" \"npm run dev -w frontend\""
+  },
+  "devDependencies": {
+    "concurrently": "^9",
+    "typescript": "^5.9",
+    "@types/node": "^22",
+    "prettier": "^3",
+    "playwright": "^1.58"
+  }
+}

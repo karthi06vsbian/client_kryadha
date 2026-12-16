@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Connection lost · KRYADHA R&amp;D LABS</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 32%,#142950,transparent 58%),#080e20;color:#f6f9ff;text-align:center;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{padding:36px 20px 54px;width:min(100%,510px)}
+header{display:inline-flex;align-items:center;gap:9px;text-align:left;font-size:16px;font-weight:750;letter-spacing:2px}
+small{display:block;font:600 9px/1.6 system-ui;letter-spacing:3px;color:#a5c0ee}
+.scene{display:block;width:min(100%,350px);margin:clamp(10px,5vh,54px) auto 8px}
+h1{font-size:clamp(30px,6vw,42px);letter-spacing:-.045em;margin:0}
+p{color:#b6c5e1;line-height:1.6;max-width:340px;margin:14px auto 26px}
+button{font:600 15px system-ui;background:#e1ebff;color:#112752;border:0;padding:13px 23px;border-radius:28px;display:inline-flex;align-items:center;gap:9px;cursor:pointer}
+button:hover{background:white}
+button:focus-visible{outline:3px solid #90bfff;outline-offset:5px}
+#sat{animation:float 5s ease-in-out infinite}
+.signal{animation:wave 2.4s ease-out infinite}
+.signal:nth-child(2){animation-delay:.4s}
+.signal:nth-child(3){animation-delay:.8s}
+@keyframes float{50%{transform:translate(4px,-9px)}}
+@keyframes wave{0%,100%{opacity:.15}35%{opacity:1}}
+@media(prefers-reduced-motion:reduce){#sat,.signal{animation:none}}
+</style>
+<main>
+<header><svg width="36" height="36" viewBox="0 0 40 40" fill="currentColor" aria-hidden="true"><path d="M3 4h9v15L26 4h11L22 20l15 16H25L12 21v15H3z"/><path opacity=".5" d="M26 20l10-10v20z"/></svg><div>KRYADHA<small>R&amp;D LABS</small></div></header>
+<svg class="scene" viewBox="0 0 360 214" fill="none" aria-hidden="true">
+<defs>
+<linearGradient id="metal" x2="1" y2=".3"><stop stop-color="#759eed"/><stop offset=".48" stop-color="#eefaff"/><stop offset="1" stop-color="#94baff"/></linearGradient>
+<linearGradient id="haze" x2="0" y2="1"><stop stop-color="#5894ff" stop-opacity=".45"/><stop offset="1" stop-color="#255098" stop-opacity="0"/></linearGradient>
+<g id="wing"><rect width="63" height="35" rx="3" fill="#244d9b" stroke="#9acaff" stroke-width="1.5"/><path d="M0 17.5h63M16 0v35M32 0v35M48 0v35" stroke="#82bcff"/></g>
+<path id="star" d="M0 -5V5M-5 0H5" stroke="#bfdbff" stroke-linecap="round"/>
+</defs>
+<g fill="#aed6ff"><circle cx="50" cy="105" r="1.6"/><circle cx="120" cy="22" r="1"/><circle cx="240" cy="139" r="1.4"/><circle cx="306" cy="80" r="1.6"/><circle cx="78" cy="58" r="1.2"/><circle cx="157" cy="150" r="1"/></g>
+<use href="#star" x="45" y="39"/><use href="#star" x="286" y="125"/><use href="#star" x="229" y="25"/>
+<path d="M12 206Q180 122 348 206" fill="url(#haze)"/>
+<path d="M12 206Q180 122 348 206" stroke="#77aefb" opacity=".7"/>
+<g id="sat"><g transform="translate(176 81) rotate(24)">
+<path d="M-51 0H51M0 22v19" stroke="#a3bff2" stroke-width="7"/>
+<use href="#wing" x="-103" y="-17"/><use href="#wing" x="40" y="-17"/>
+<rect x="-27" y="-29" width="54" height="58" rx="10" fill="url(#metal)"/>
+<rect x="-19" y="-16" width="38" height="23" rx="5" fill="#152d58"/>
+<circle cx="-9" cy="-5" r="3" fill="#96fbef"/><path d="M1 -5h11" stroke="#7399ef" stroke-width="3"/>
+<path d="M-24 50Q0 23 24 50Z" fill="url(#metal)"/><path d="M0 50v7" stroke="#b6dcff" stroke-width="3"/>
+<g stroke="#8be6ff" stroke-width="2.5" stroke-linecap="round">
+<path class="signal" d="M-8 62q8 5 16 0"/><path class="signal" d="M-15 70q15 9 30 0"/><path class="signal" d="M-22 78q22 13 44 0"/>
+</g></g></g></svg>
+<h1>Connection lost</h1>
+<p>We can’t reach the lab right now. Check your connection or try again in a moment.</p>
+<button type="button" onclick="if(parent!==window)parent.postMessage('kryadha-retry',location.origin);else if(location.pathname==='/offline.html')location.assign('/');else location.reload()"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg>Try again</button>
+</main>
+</html>
