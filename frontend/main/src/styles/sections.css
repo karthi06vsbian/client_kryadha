@@ -1,52 +1,3 @@
-/* Layout & Component Styles for KRYADHA R&D LABS React App */
-
-.ambient-glow-top {
-  position: fixed;
-  top: -14%;
-  left: -12%;
-  width: 620px;
-  height: 620px;
-  border-radius: 9999px;
-  background: radial-gradient(circle, rgba(34, 211, 238, 0.14) 0%, rgba(34, 211, 238, 0.04) 38%, transparent 70%);
-  pointer-events: none;
-  z-index: 0;
-}
-
-.ambient-glow-bottom {
-  position: fixed;
-  bottom: -14%;
-  right: -12%;
-  width: 620px;
-  height: 620px;
-  border-radius: 9999px;
-  background: radial-gradient(circle, rgba(245, 158, 11, 0.13) 0%, rgba(245, 158, 11, 0.04) 38%, transparent 70%);
-  pointer-events: none;
-  z-index: 0;
-}
-
-.bg-circuit-canvas {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0.55;
-}
-
-/* Scroll Progress */
-.scroll-progress-bar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2.5px;
-  background: linear-gradient(90deg, var(--accent-cyan), var(--accent-gold), var(--accent-cyan));
-  transform-origin: 0% 50%;
-  z-index: 120;
-  pointer-events: none;
-}
-
 /* Navbar */
 .kry-navbar {
   position: fixed;
@@ -360,163 +311,6 @@
   line-height: 1.65;
 }
 
-/* Hero */
-.kry-hero {
-  position: relative;
-  z-index: 10;
-  padding-top: 6.75rem;
-  padding-bottom: 4.25rem;
-}
-
-@media (min-width: 640px) {
-  .kry-hero {
-    padding-top: 8.25rem;
-    padding-bottom: 5.5rem;
-  }
-}
-
-.kry-hero-center {
-  text-align: center;
-  max-width: 64rem;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1.65rem;
-}
-
-.kry-hero-hud {
-  width: 100%;
-  max-width: 52rem;
-  padding: 1.15rem 1.35rem;
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1rem;
-  text-align: left;
-  border-color: rgba(34, 211, 238, 0.28);
-}
-
-@media (min-width: 768px) {
-  .kry-hero-hud {
-    grid-template-columns: auto 1fr auto;
-    align-items: center;
-    padding: 1.35rem 1.75rem;
-  }
-}
-
-.kry-hero-title {
-  font-family: var(--font-display);
-  font-size: clamp(2.35rem, 6.2vw, 4.75rem);
-  font-weight: 700;
-  line-height: 1.06;
-  letter-spacing: -0.03em;
-  color: var(--text-primary);
-}
-
-.kry-hero-mission {
-  font-family: var(--font-display);
-  font-size: clamp(1rem, 2.2vw, 1.45rem);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--text-primary);
-  max-width: 52rem;
-}
-
-.kry-hero-sub {
-  font-family: var(--font-mono);
-  font-size: clamp(0.76rem, 1.3vw, 0.94rem);
-  color: var(--text-secondary);
-  max-width: 46rem;
-  line-height: 1.7;
-}
-
-.kry-hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.85rem;
-  width: 100%;
-}
-
-.kry-pipeline-strip {
-  width: 100%;
-  padding: 0.85rem 1rem;
-  border-radius: 1rem;
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-}
-
-.kry-stage-pill {
-  padding: 0.38rem 0.65rem;
-  border-radius: 0.45rem;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  background: var(--surface-pill);
-  color: var(--text-secondary);
-  border: 1px solid var(--glass-border);
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.kry-stage-pill.edge {
-  border-color: rgba(245, 158, 11, 0.5);
-  color: var(--accent-gold-light);
-}
-
-.kry-stage-pill:hover {
-  border-color: var(--accent-cyan);
-  color: var(--text-primary);
-}
-
-.kry-stage-pill.active,
-.kry-stage-pill.edge.active {
-  background: linear-gradient(135deg, var(--accent-cyan), var(--accent-gold-light));
-  color: #06080f;
-  font-weight: 700;
-  border-color: transparent;
-}
-
-.kry-metrics-grid {
-  width: 100%;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0.9rem;
-}
-
-@media (min-width: 1024px) {
-  .kry-metrics-grid {
-    grid-template-columns: repeat(4, 1fr);
-  }
-}
-
-.kry-metric-card {
-  padding: 1.15rem 1rem;
-  text-align: center;
-}
-
-.kry-metric-val {
-  font-family: var(--font-display);
-  font-size: clamp(1.65rem, 3vw, 2.4rem);
-  font-weight: 700;
-  color: var(--text-primary);
-  line-height: 1.15;
-}
-
-.kry-metric-label {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-secondary);
-  margin-top: 0.35rem;
-}
-
 /* Grids */
 .kry-two-col-asymmetric {
   display: grid;
@@ -577,6 +371,30 @@
 @media (min-width: 1024px) {
   .kry-grid-7 {
     grid-template-columns: repeat(7, 1fr);
+  }
+}
+
+.kry-team-core-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.95rem;
+}
+
+@media (min-width: 640px) {
+  .kry-team-core-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .kry-team-core-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 1200px) {
+  .kry-team-core-grid {
+    grid-template-columns: repeat(5, 1fr);
   }
 }
 
@@ -701,118 +519,4 @@
   background: var(--accent-cyan);
   color: #06080f;
   border-color: var(--accent-cyan);
-}
-
-#team { padding-inline: clamp(1rem, 3vw, 1.75rem); }
-.leadership { margin-bottom: 2.75rem; }
-.leadership h3 {
-  display: flex;
-  align-items: center;
-  gap: .7rem;
-  margin-bottom: 1.15rem;
-  font-size: 1.3rem;
-}
-.leadership h3 svg { color: var(--accent-gold); }
-.leadership h3::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  margin-left: .5rem;
-  background: var(--glass-border);
-}
-.kry-team-core-grid {
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.leader {
-  --ink: var(--accent-cyan);
-  --tint: var(--accent-cyan-soft);
-  display: flex;
-  align-items: center;
-  gap: clamp(.85rem, 1.5vw, 1.5rem);
-  padding: clamp(1.1rem, 2vw, 2rem);
-  border-radius: 1.15rem;
-  background: linear-gradient(115deg, var(--tint), transparent 55%), var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  overflow: hidden;
-  position: relative;
-  min-height: 9.5rem;
-}
-.leader-founder {
-  --ink: var(--accent-gold-light);
-  --tint: var(--accent-gold-soft);
-  border-color: var(--glass-border-hover);
-  grid-column: 1 / -1;
-}
-.leader-founder::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(125deg, transparent 0 10px, var(--ink) 10px 11px);
-  mask-image: linear-gradient(220deg, #000, transparent 52%);
-  opacity: .33;
-}
-.leader-mark {
-  display: grid;
-  place-items: center;
-  width: 3.6rem;
-  aspect-ratio: 1;
-  flex: none;
-  color: var(--ink);
-  font-size: 1.15rem;
-  font-weight: 700;
-  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
-  background: var(--tint);
-  border-radius: .85rem;
-  transition: transform .35s ease;
-}
-.leader-copy { position: relative; }
-.leader-copy span {
-  color: var(--ink);
-  font-size: .68rem;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-}
-[data-theme='light'] .leader { --ink: #086782; }
-[data-theme='light'] .leader-founder { --ink: #945000; }
-.leader h4 { font-size: clamp(1.15rem, 1.5vw, 1.45rem); margin: .3rem 0; line-height: 1.2; }
-.leader p { color: var(--text-secondary); font-size: .9rem; line-height: 1.55; }
-@media (min-width: 1020px) {
-  .kry-team-core-grid:has(.leader-founder) { grid-template-columns: 1.1fr 1fr 1fr; }
-  .leader-founder {
-    grid-area: 1 / 1 / 3 / 2;
-    align-items: flex-start;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 2rem;
-  }
-  .leader-founder .leader-mark { width: 5rem; font-size: 1.6rem; }
-  .leader-founder h4 { font-size: clamp(1.6rem, 2.3vw, 2.25rem); }
-}
-@media (max-width: 740px) {
-  .kry-team-core-grid { grid-template-columns: 1fr; gap: .75rem; }
-  .leader { min-height: 7.5rem; }
-  .leader-mark { width: 3rem; font-size: .95rem; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .leader:not(.is-visible) { transition-delay: 0ms; }
-  .leader.is-visible { transition-delay: var(--delay); }
-  .leader:hover .leader-mark { transform: translateY(-4px); }
-}
-
-/* Each row enters as it reaches the viewport, even in long mobile sections. */
-@keyframes card-arrival {
-  from { opacity: 0; translate: 0 32px; }
-  to { opacity: 1; translate: 0 0; }
-}
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    :is(.kry-grid-3, .kry-grid-7, .kry-pipeline-grid) > .ios-glass:not(:focus-within) {
-      animation: card-arrival ease-out both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 20%;
-      transition-delay: 0s !important;
-    }
-  }
 }

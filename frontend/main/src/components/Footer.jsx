@@ -59,7 +59,7 @@ export default function Footer() {
                   background: s.highlight
                     ? 'linear-gradient(135deg, var(--accent-gold-light), var(--accent-gold))'
                     : 'var(--surface-pill)',
-                  color: s.highlight ? '#06080f' : 'var(--text-secondary)',
+                  color: s.highlight ? 'var(--bg-black)' : 'var(--text-secondary)',
                   border: '1px solid var(--glass-border)',
                   fontSize: '0.68rem',
                   fontWeight: s.highlight ? 700 : 500,

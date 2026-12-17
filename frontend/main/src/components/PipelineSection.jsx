@@ -47,7 +47,7 @@ export default function PipelineSection() {
                 flexDirection: 'column',
                 gap: '0.45rem',
                 transitionDelay: `${idx * 45}ms`,
-                borderColor: stage.highlight ? 'rgba(34, 211, 238, 0.42)' : undefined,
+                borderColor: stage.highlight ? 'var(--glass-border)' : undefined,
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontFamily: 'var(--font-mono)', fontSize: '0.7rem' }}>
@@ -61,7 +61,7 @@ export default function PipelineSection() {
                       : stage.highlight
                       ? 'var(--accent-cyan)'
                       : 'var(--surface-pill)',
-                    color: stage.featured || stage.highlight ? '#06080f' : 'var(--accent-cyan)',
+                    color: stage.featured || stage.highlight ? 'var(--bg-black)' : 'var(--accent-cyan)',
                     border: stage.featured || stage.highlight ? 'none' : '1px solid var(--glass-border)',
                   }}
                 >

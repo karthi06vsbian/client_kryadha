@@ -32,8 +32,8 @@ export default function ProcessSection() {
                 background: step.featured
                   ? 'linear-gradient(135deg, var(--accent-gold-light), var(--accent-gold))'
                   : 'var(--accent-cyan-soft)',
-                color: step.featured ? '#06080f' : 'var(--accent-cyan)',
-                border: step.featured ? 'none' : '1px solid rgba(34,211,238,0.28)',
+                color: step.featured ? 'var(--bg-black)' : 'var(--accent-cyan)',
+                border: step.featured ? 'none' : '1px solid var(--glass-border)',
               }}
             >
               {step.num}

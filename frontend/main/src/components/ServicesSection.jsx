@@ -55,7 +55,7 @@ export default function ServicesSection() {
                     background: item.solidBadge
                       ? 'linear-gradient(135deg, var(--accent-gold-light), var(--accent-gold))'
                       : undefined,
-                    color: item.solidBadge ? '#06080f' : 'var(--accent-cyan)',
+                    color: item.solidBadge ? 'var(--bg-black)' : 'var(--accent-cyan)',
                   }}
                 >
                   {item.badge}

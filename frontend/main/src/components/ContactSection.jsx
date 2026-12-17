@@ -86,7 +86,7 @@ export default function ContactSection({ presetSignal, onSubmitInquiry }) {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', paddingTop: '0.3rem' }}>
             <div className="ios-glass" style={{ padding: '1rem', display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
-              <div style={{ width: 38, height: 38, borderRadius: '0.75rem', background: 'var(--accent-cyan-soft)', border: '1px solid rgba(34,211,238,0.32)', color: 'var(--accent-cyan)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <div style={{ width: 38, height: 38, borderRadius: '0.75rem', background: 'var(--accent-cyan-soft)', border: '1px solid var(--glass-border)', color: 'var(--accent-cyan)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                 <Mail size={17} />
               </div>
               <div style={{ minWidth: 0 }}>
@@ -100,7 +100,7 @@ export default function ContactSection({ presetSignal, onSubmitInquiry }) {
             </div>
 
             <div className="ios-glass" style={{ padding: '1rem', display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
-              <div style={{ width: 38, height: 38, borderRadius: '0.75rem', background: 'var(--accent-gold-soft)', border: '1px solid rgba(245,158,11,0.35)', color: 'var(--accent-gold-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <div style={{ width: 38, height: 38, borderRadius: '0.75rem', background: 'var(--accent-gold-soft)', border: '1px solid var(--glass-border)', color: 'var(--accent-gold-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                 <Phone size={17} />
               </div>
               <div>
@@ -114,7 +114,7 @@ export default function ContactSection({ presetSignal, onSubmitInquiry }) {
             </div>
 
             <div className="ios-glass" style={{ padding: '1rem', display: 'flex', alignItems: 'flex-start', gap: '0.9rem' }}>
-              <div style={{ width: 38, height: 38, borderRadius: '0.75rem', background: 'var(--accent-cyan-soft)', border: '1px solid rgba(34,211,238,0.32)', color: 'var(--accent-cyan)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <div style={{ width: 38, height: 38, borderRadius: '0.75rem', background: 'var(--accent-cyan-soft)', border: '1px solid var(--glass-border)', color: 'var(--accent-cyan)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                 <MapPin size={17} />
               </div>
               <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
@@ -142,7 +142,7 @@ export default function ContactSection({ presetSignal, onSubmitInquiry }) {
               display: 'flex',
               flexDirection: 'column',
               gap: '1rem',
-              borderColor: 'rgba(34, 211, 238, 0.28)',
+              borderColor: 'var(--glass-border)',
             }}
           >
             <div

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Mic, Send, Volume2, VolumeX, X } from './Icons';
+import { Sparkles, Mic, Send, Volume2, VolumeX, X } from './Icons';
 import { KRYOS_KNOWLEDGE } from '../data/siteData';
 
 export default function KryosAssistant({
@@ -156,14 +156,7 @@ export default function KryosAssistant({
           className="kryos-fab modal-pop"
           aria-label="Open K.R.Y.O.S. AI Assistant"
         >
-          <span style={{ position: 'relative', width: 10, height: 10, display: 'inline-flex' }}>
-            <span className="animate-ping-dot" style={{ position: 'absolute', inset: 0, borderRadius: '9999px', background: '#064e3b' }} />
-            <span style={{ width: 10, height: 10, borderRadius: '9999px', background: '#059669' }} />
-          </span>
-          <span>K.R.Y.O.S. AI</span>
-          <span className="font-mono" style={{ fontSize: '0.62rem', padding: '0.15rem 0.4rem', borderRadius: '0.35rem', background: '#06080f', color: '#ffffff' }}>
-            EN/TA/TG
-          </span>
+          <Sparkles size={21} />
         </button>
       )}
 
@@ -188,7 +181,7 @@ export default function KryosAssistant({
                   height: 36,
                   borderRadius: '0.7rem',
                   background: 'linear-gradient(135deg, var(--accent-cyan), var(--accent-gold-light))',
-                  color: '#06080f',
+                  color: 'var(--bg-black)',
                   fontWeight: 800,
                   fontSize: '0.72rem',
                   display: 'flex',
@@ -267,7 +260,7 @@ export default function KryosAssistant({
                       lang === item.id
                         ? 'linear-gradient(135deg, var(--accent-cyan), var(--accent-gold-light))'
                         : 'var(--surface-pill)',
-                    color: lang === item.id ? '#06080f' : 'var(--text-secondary)',
+                    color: lang === item.id ? 'var(--bg-black)' : 'var(--text-secondary)',
                     border: '1px solid var(--glass-border)',
                     cursor: 'pointer',
                   }}
@@ -334,7 +327,7 @@ export default function KryosAssistant({
                         padding: '0.7rem 0.85rem',
                         borderRadius: '1rem 1rem 0.2rem 1rem',
                         background: 'linear-gradient(135deg, var(--accent-cyan), var(--accent-gold-light))',
-                        color: '#06080f',
+                        color: 'var(--bg-black)',
                         fontSize: '0.78rem',
                         fontWeight: 600,
                         lineHeight: 1.5,

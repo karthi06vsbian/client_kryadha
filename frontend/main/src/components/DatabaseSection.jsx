@@ -253,7 +253,7 @@ export default function DatabaseSection({ records, activeFilter, onChangeFilter 
                     padding: '0.24rem 0.6rem',
                     borderRadius: '0.35rem',
                     background: 'linear-gradient(135deg, var(--accent-cyan), var(--accent-gold-light))',
-                    color: '#06080f',
+                    color: 'var(--bg-black)',
                     fontSize: '0.65rem',
                     fontWeight: 700,
                     textTransform: 'uppercase',

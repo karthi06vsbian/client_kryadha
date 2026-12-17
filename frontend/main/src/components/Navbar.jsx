@@ -47,38 +47,6 @@ export default function Navbar({ activeSection, onOpenKryos, totalMembers, theme
                 href={`#${item.id}`}
                 className={`kry-nav-link ${isActive ? 'active' : ''}`}
               >
-                {isActive && <span className="kry-nav-active-pill" />}
-                {item.live && (
-                  <span
-                    style={{
-                      position: 'relative',
-                      width: 7,
-                      height: 7,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <span
-                      className="animate-ping-dot"
-                      style={{
-                        position: 'absolute',
-                        inset: 0,
-                        borderRadius: '9999px',
-                        background: 'var(--accent-gold)',
-                        opacity: 0.8,
-                      }}
-                    />
-                    <span
-                      style={{
-                        width: 6,
-                        height: 6,
-                        borderRadius: '9999px',
-                        background: 'var(--accent-gold)',
-                      }}
-                    />
-                  </span>
-                )}
                 <span>{displayLabel}</span>
               </a>
             );
@@ -90,23 +58,10 @@ export default function Navbar({ activeSection, onOpenKryos, totalMembers, theme
             type="button"
             onClick={onToggleTheme}
             className="kry-theme-btn"
-            aria-label={theme === 'dark' ? 'Switch to Light Opposite Theme' : 'Switch to Dark Obsidian Theme'}
-            title={theme === 'dark' ? 'Opposite Light Theme' : 'Dark Obsidian Theme'}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={theme === 'dark' ? 'Light mode' : 'dark mode'}
           >
             {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-          </button>
-
-          <button type="button" onClick={onOpenKryos} className="kry-ai-nav-btn">
-            <span
-              className="animate-pulse-dot"
-              style={{
-                width: 8,
-                height: 8,
-                borderRadius: '9999px',
-                background: 'var(--accent-emerald)',
-              }}
-            />
-            <span>K.R.Y.O.S. AI</span>
           </button>
 
           <a href="#contact" className="btn-silver kry-nav-cta-desktop">

@@ -1,6 +1,4 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import CircuitCanvas from './components/CircuitCanvas';
-import ScrollProgress from './components/ScrollProgress';
 import Navbar from './components/Navbar';
 import HeroSection from './components/HeroSection';
 import MarqueeTicker from './components/MarqueeTicker';
@@ -8,17 +6,17 @@ import {
   DB_STORAGE_KEY,
   DEFAULT_SEED_RECORDS,
   NAV_LINKS,
-  TEAM_DIVISIONS,
+  CORE_TEAM,
 } from './data/siteData';
 
-const PipelineSection = lazy(() => import('./components/PipelineSection'));
-const ServicesSection = lazy(() => import('./components/ServicesSection'));
-const ProcessSection = lazy(() => import('./components/ProcessSection'));
-const TechnologySection = lazy(() => import('./components/TechnologySection'));
-const DatabaseSection = lazy(() => import('./components/DatabaseSection'));
-const JourneySection = lazy(() => import('./components/JourneySection'));
-const TeamSection = lazy(() => import('./components/TeamSection'));
-const ContactSection = lazy(() => import('./components/ContactSection'));
+import PipelineSection from './components/PipelineSection';
+import ServicesSection from './components/ServicesSection';
+import ProcessSection from './components/ProcessSection';
+import TechnologySection from './components/TechnologySection';
+import DatabaseSection from './components/DatabaseSection';
+import JourneySection from './components/JourneySection';
+import TeamSection from './components/TeamSection';
+import ContactSection from './components/ContactSection';
 const Footer = lazy(() => import('./components/Footer'));
 const KryosAssistant = lazy(() => import('./components/KryosAssistant'));
 
@@ -37,36 +35,15 @@ function loadInitialRecords() {
   return DEFAULT_SEED_RECORDS;
 }
 
-// Mount with the lazy sections so all navigation targets are present.
-function SectionTracker({ onChange }) {
-  useEffect(() => {
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) onChange(entry.target.id);
-      }
-    }, { rootMargin: '-30% 0px -69% 0px' });
-
-    for (const { id } of NAV_LINKS) {
-      const section = document.getElementById(id);
-      if (section) observer.observe(section);
-    }
-    return () => observer.disconnect();
-  }, [onChange]);
-  return null;
-}
-
 export default function App() {
   const [records, setRecords] = useState(loadInitialRecords);
   const [dbFilter, setDbFilter] = useState('all');
   const [kryosOpen, setKryosOpen] = useState(false);
   const [presetSignal, setPresetSignal] = useState(0);
   const [activeSection, setActiveSection] = useState('home');
-  const [theme, setTheme] = useState('dark');
+  const [theme, setTheme] = useState('light');
 
-  const totalMembers = useMemo(
-    () => TEAM_DIVISIONS.reduce((sum, div) => sum + div.members.length, 0),
-    []
-  );
+  const totalMembers = CORE_TEAM.length;
 
   const patentCount = useMemo(
     () => records.filter((r) => r.cats.includes('patent')).length,
@@ -84,6 +61,29 @@ export default function App() {
       // ignore storage errors
     }
   }, [records]);
+
+  useEffect(() => {
+    const sectionIds = NAV_LINKS.map((l) => l.id);
+    const elements = sectionIds.map((id) => document.getElementById(id)).filter(Boolean);
+    if (elements.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible.length > 0) {
+          setActiveSection(visible[0].target.id);
+        }
+      },
+      { rootMargin: '-25% 0px -55% 0px', threshold: 0 }
+    );
+
+    const anchor = document.getElementById(window.location.hash.slice(1));
+    if (anchor) anchor.scrollIntoView({ behavior: 'instant' });
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
 
   const handleNavigateHighlight = useCallback((sectionId) => {
     const el = document.getElementById(sectionId);
@@ -116,11 +116,6 @@ export default function App() {
 
   return (
     <div style={{ position: 'relative', minHeight: '100vh' }}>
-      <CircuitCanvas theme={theme} />
-      <div className="ambient-glow-top" aria-hidden="true" />
-      <div className="ambient-glow-bottom" aria-hidden="true" />
-
-      <ScrollProgress />
       <Navbar
         activeSection={activeSection}
         onOpenKryos={() => setKryosOpen(true)}
@@ -135,25 +130,23 @@ export default function App() {
           totalMembers={totalMembers}
           patentCount={patentCount}
         />
+
+        <PipelineSection />
+        <ServicesSection />
+        <ProcessSection />
+        <TechnologySection />
+        <DatabaseSection
+          records={records}
+          activeFilter={dbFilter}
+          onChangeFilter={setDbFilter}
+        />
+        <JourneySection />
+        <TeamSection />
+        <ContactSection
+          presetSignal={presetSignal}
+          onSubmitInquiry={handleSubmitInquiry}
+        />
         <MarqueeTicker />
-        <Suspense fallback={null}>
-          <SectionTracker onChange={setActiveSection} />
-          <PipelineSection />
-          <ServicesSection />
-          <ProcessSection />
-          <TechnologySection />
-          <DatabaseSection
-            records={records}
-            activeFilter={dbFilter}
-            onChangeFilter={setDbFilter}
-          />
-          <JourneySection />
-          <TeamSection totalMembers={totalMembers} />
-          <ContactSection
-            presetSignal={presetSignal}
-            onSubmitInquiry={handleSubmitInquiry}
-          />
-        </Suspense>
       </main>
 
       <Suspense fallback={null}>

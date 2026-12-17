@@ -35,7 +35,7 @@ export default function JourneySection() {
                 padding: '1.25rem 0.9rem',
                 textAlign: 'center',
                 transitionDelay: `${idx * 45}ms`,
-                borderColor: item.highlight ? 'rgba(34, 211, 238, 0.42)' : undefined,
+                borderColor: item.highlight ? 'var(--glass-border)' : undefined,
               }}
             >
               <div
@@ -47,7 +47,7 @@ export default function JourneySection() {
                   padding: item.featured ? '0.18rem 0.5rem' : 0,
                   borderRadius: '0.35rem',
                   background: item.featured ? 'linear-gradient(135deg, var(--accent-gold-light), var(--accent-gold))' : 'transparent',
-                  color: item.featured ? '#06080f' : item.highlight ? 'var(--accent-cyan)' : 'var(--text-secondary)',
+                  color: item.featured ? 'var(--bg-black)' : item.highlight ? 'var(--accent-cyan)' : 'var(--text-secondary)',
                 }}
               >
                 {item.step}
@@ -60,7 +60,7 @@ export default function JourneySection() {
                   margin: '0.8rem auto',
                   borderRadius: '0.85rem',
                   background: item.featured ? 'var(--accent-gold-soft)' : 'var(--accent-cyan-soft)',
-                  border: `1px solid ${item.featured ? 'rgba(245,158,11,0.38)' : 'rgba(34,211,238,0.28)'}`,
+                  border: `1px solid ${item.featured ? 'var(--glass-border)' : 'var(--glass-border)'}`,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
