@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { X509Certificate } from "node:crypto";
 
-// Railway pre-deploy runs in a disposable container, before mounting uploads.
+// Railway runs this before deployment. Render Free runs it at startup.
 const url = new URL(process.env.DATABASE_URL);
 const ca = process.env.MYSQL_CA_PEM?.replace(/\\n/g, "\n");
 if (!ca || !new X509Certificate(ca).ca)
@@ -31,4 +31,8 @@ try {
   );
 } finally {
   rmSync(dir, { recursive: true, force: true });
+}
+
+if (process.argv.includes("--serve")) {
+  await import("./dist/server.js");
 }

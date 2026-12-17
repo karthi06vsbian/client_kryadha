@@ -26,7 +26,8 @@ check(
       origin.startsWith("http://localhost:")),
   "Set FRONTEND_URL",
 );
-if (process.env.RAILWAY_ENVIRONMENT_ID) app.set("trust proxy", 1);
+if (process.env.RAILWAY_ENVIRONMENT_ID || process.env.RENDER === "true")
+  app.set("trust proxy", 1);
 app.disable("x-powered-by");
 app.use(
   helmet({ crossOriginResourcePolicy: { policy: "same-site" } }),

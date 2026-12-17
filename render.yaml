@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: kryadha-api
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerCommand: node backend/deploy.mjs --serve
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: FRONTEND_URL
+        value: https://client-kryadha.vercel.app
+      - key: FILE_STORAGE
+        value: /tmp/kryadha-uploads
+      - key: DATABASE_URL
+        sync: false
+      - key: MYSQL_CA_PEM
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: BOOTSTRAP_EMAIL
+        sync: false
+      - key: BOOTSTRAP_PASSWORD
+        sync: false
