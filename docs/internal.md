@@ -70,11 +70,11 @@ On an already configured installation, run only `npm run dev` after stopping any
 - backend/src contains Express 5, TypeScript, Zod, Prisma and Socket.IO. auth handles cookies and revocable sessions. db derives access from current roles and team membership. admin manages users and teams. work handles projects, assignments, optimistic document revisions, corrections and reviews. portal supplies filtered views and performance records. files serves authorized uploads.
 - backend/prisma stores the MySQL schema and migration. Use `cd backend && npx prisma migrate dev --name change_name` on a development database with shadow database permissions when changing the schema. Review generated SQL before deploying.
 - Socket.IO broadcasts a refresh signal. Clients fetch their own authorized data. Presence lives in one API process. Schedule reminders run in IST. The UI uses a scoped snapshot and local pagination for a small organization.
-- integrations.ts accepts typed Website 03 events from a future trusted adapter, deduplicates external IDs and maps clientRef to a project. GET /api/meetings returns unexpired invitations for accessible projects. External transport, event processing, meeting token issuance and conferencing remain future work.
+- clients.ts handles client access, shared project views, documents and meetings. The staff meeting list uses the authenticated GET /api/meetings route. See the [Jitsi workflow](../README.md#project-meetings) for scheduling, host sign-in and access limits.
 
 ## Configuration and deployment
 
-Backend variables are in backend/.env.example. DATABASE_URL selects MySQL. JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be independent random values of at least 40 characters. ACCESS_TOKEN_EXPIRY and REFRESH_TOKEN_EXPIRY default to 15m and 14d. FRONTEND_URL is an exact origin without a trailing slash. PORT defaults to 4101 and HOST to 127.0.0.1. FILE_STORAGE points to a private persistent directory. AI_PROVIDER is reserved. NEXT_PUBLIC_API_ORIGIN in frontend/internal/.env.local is public and embedded at build time.
+Backend variables are in backend/.env.example. DATABASE_URL selects MySQL. JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be independent random values of at least 40 characters. ACCESS_TOKEN_EXPIRY and REFRESH_TOKEN_EXPIRY default to 15m and 14d. FRONTEND_URL is an exact origin without a trailing slash. Set PORT to 4101 for local use. The server falls back to 4100 if PORT is absent. HOST defaults to 127.0.0.1. FILE_STORAGE points to a private persistent directory. AI_PROVIDER is reserved. NEXT_PUBLIC_API_ORIGIN in frontend/internal/.env.local is public and embedded at build time.
 
 For real use configure a separate empty database, new secrets and same-site HTTPS origins. Use a migration account for DDL and a restricted runtime account. Bootstrap only the first administrator. Supply BOOTSTRAP_EMAIL and a unique BOOTSTRAP_PASSWORD of 12–72 ASCII characters through your secret manager.
 
@@ -97,6 +97,8 @@ Use a separate database and API process. The test creates real records and leave
 ```sh
 export DATABASE_URL="${TEST_DATABASE_URL:?Set an isolated test database URL}"
 export PORT=4102
+export FRONTEND_URL=http://localhost:3101
+export FILE_STORAGE="$(mktemp -d)"
 export SEED_PASSWORD="$(openssl rand -hex 18)"
 npm run migrate
 npm run seed
@@ -106,7 +108,7 @@ server=$!
 until curl -fsS http://127.0.0.1:4102/health; do sleep 1; done
 npm test
 kill "$server"
-unset SEED_PASSWORD PORT DATABASE_URL
+unset SEED_PASSWORD PORT DATABASE_URL FRONTEND_URL FILE_STORAGE
 ```
 
 Seed once per empty schema. The suite checks the five login destinations, refresh, authorization, member creation, team and task assignment, revision conflicts, corrections, submission approval, credential revocation and archival. Before rollout test concurrent editors, mobile devices, file handling, reminder timing and recovery under realistic load.
