@@ -1,0 +1,3 @@
+# Install as /etc/cron.d/kryadha-backup on the VM (root:root, mode 0644).
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+15 2 * * * ubuntu /opt/kryadha/deploy/oracle/backup.sh

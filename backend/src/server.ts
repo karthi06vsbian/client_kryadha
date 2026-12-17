@@ -27,7 +27,11 @@ check(
       origin.startsWith("http://localhost:")),
   "Set FRONTEND_URL",
 );
-if (process.env.RAILWAY_ENVIRONMENT_ID || process.env.RENDER === "true")
+if (
+  process.env.RAILWAY_ENVIRONMENT_ID ||
+  process.env.RENDER === "true" ||
+  process.env.NGINX_PROXY === "1"
+)
   app.set("trust proxy", 1);
 app.disable("x-powered-by");
 app.use(

@@ -192,3 +192,5 @@ Use Chrome and disposable data. The role and workflow suites create users, chang
 - Set the public API origins before building. Use same-site HTTPS, an exact frontend origin and a reverse proxy with WebSocket support. Back up MySQL and private uploads together.
 - For [company Google Drive](docs/internal.md#company-google-drive), configure the OAuth client, redirect URI and stable encryption key, then connect the company account under **Admin → Settings**. After a successful upload, the website copy expires after 168 hours. Drafts, task attachments and Drive files are excluded from that cleanup.
 - A compact local preview can run with `npm start`. Its first root development or build command restores omitted development packages. Run `npm run presite` before individual workspace commands in a compact copy. A fresh checkout always needs `npm ci`.
+
+[Oracle ARM deployment, migration and GitHub Actions](docs/oracle.md)

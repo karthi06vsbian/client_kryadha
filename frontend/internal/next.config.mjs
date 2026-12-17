@@ -13,7 +13,10 @@ if (upstream) {
 }
 
 export default {
-  env: { NEXT_PUBLIC_PROXY_API: upstream ? "1" : "0" },
+  ...(process.env.NGINX_PROXY === "1" ? { output: "standalone" } : {}),
+  env: {
+    NEXT_PUBLIC_PROXY_API: upstream || process.env.NGINX_PROXY === "1" ? "1" : "0",
+  },
   devIndicators: false,
   experimental: { cpus: 2 },
   poweredByHeader: false,

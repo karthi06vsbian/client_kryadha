@@ -1,0 +1,33 @@
+name: Oracle deployment
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kryadha-oracle
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && vars.ORACLE_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: oracle
+    steps:
+      - name: Request deployment of the main commit
+        env:
+          HOST: ${{ secrets.ORACLE_HOST }}
+          HOST_KEYS: ${{ secrets.ORACLE_KNOWN_HOSTS }}
+          DEPLOY_KEY: ${{ secrets.ORACLE_DEPLOY_KEY }}
+        run: |
+          set -eu
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -f "$dir/key" "$dir/hosts"; rmdir "$dir"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$dir/key"
+          printf '%s\n' "$HOST_KEYS" > "$dir/hosts"
+          ssh -T -i "$dir/key" -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/hosts" \
+            -o ConnectTimeout=20 -o ServerAliveInterval=20 \
+            "ubuntu@$HOST" "deploy $GITHUB_SHA"

@@ -1,0 +1,13 @@
+**
+!package*.json
+!backend/package.json
+!scripts/**
+!frontend/**
+**/node_modules
+**/.env*
+**/.next
+**/dist
+**/*.tsbuildinfo
+frontend/internal/public/monaco
+frontend/internal/public/client-site
+frontend/internal/public/site
