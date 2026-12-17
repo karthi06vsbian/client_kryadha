@@ -1,8 +1,8 @@
 import { compressPhoto } from "./photo.js";
 import { Router } from "express";
 import multer from "multer";
-import { randomUUID } from "node:crypto";
-import { mkdir, writeFile, unlink } from "node:fs/promises";
+import { queueFile, readUpload } from "./storage.js";
+
 import { resolve, extname, basename } from "node:path";
 import { db, check, taskFor, projectFor, permit } from "./db.js";
 import { id } from "./admin.js";
@@ -54,45 +54,42 @@ files.post("/files", upload.single("file"), async (req, res) => {
     400,
   );
   const bytes = photo ? await compressPhoto(f.buffer) : f.buffer;
-  const storageKey = randomUUID(),
-    path = resolve(root, storageKey);
-  await mkdir(root, { recursive: true });
-  await writeFile(path, bytes, { flag: "wx", mode: 0o600 });
-  try {
-    const file = await db.$transaction(async (tx) => {
-      const file = await tx.file.create({
-        data: {
-          storageKey,
-          taskId,
-          projectId,
-          name: photo ? "profile.webp" : basename(f.originalname).slice(-170),
-          ownerId: a.id,
-          size: bytes.length,
-          type: photo ? ".webp" : ext,
-        },
-      });
-      if (photo)
-        await tx.user.update({
-          where: { id: a.id },
-          data: { photo: "/files/" + file.id },
-        });
-      await tx.audit.create({
-        data: {
-          actorId: a.id,
-          ip: a.ip,
-          action: "File uploaded",
-          entity: "File",
-          entityId: file.id,
-          security: photo,
-        },
-      });
-      return file;
+  const name = photo ? "profile.webp" : basename(f.originalname).slice(-170);
+  const file = await db.$transaction(async (tx) => {
+    const label =
+      (photo ? "Photo" : taskId ? "Task-" + taskId : "Project-" + projectId) +
+      "-User-" +
+      a.id;
+    const storageKey = await queueFile(tx, label, name, bytes);
+    const file = await tx.file.create({
+      data: {
+        storageKey,
+        taskId,
+        projectId,
+        name,
+        ownerId: a.id,
+        size: bytes.length,
+        type: photo ? ".webp" : ext,
+      },
     });
-    res.json({ id: file.id, size: file.size });
-  } catch (e) {
-    await unlink(path);
-    throw e;
-  }
+    if (photo)
+      await tx.user.update({
+        where: { id: a.id },
+        data: { photo: "/files/" + file.id },
+      });
+    await tx.audit.create({
+      data: {
+        actorId: a.id,
+        ip: a.ip,
+        action: "File uploaded",
+        entity: "File",
+        entityId: file.id,
+        security: photo,
+      },
+    });
+    return file;
+  });
+  res.json({ id: file.id, size: file.size });
 });
 files.get("/files/:id", async (req, res) => {
   const f = await db.file.findUniqueOrThrow({
@@ -111,12 +108,15 @@ files.get("/files/:id", async (req, res) => {
         },
       }),
     );
-    res
-      .type(
-        f.type === ".webp" ? "image/webp" : f.type === ".png" ? "png" : "jpg",
-      )
-      .sendFile(f.storageKey, { root });
+    res.type(
+      f.type === ".webp" ? "image/webp" : f.type === ".png" ? "png" : "jpg",
+    );
+    if (f.storageKey.startsWith("drive:"))
+      res.send(await readUpload(f.storageKey));
+    else res.sendFile(f.storageKey, { root });
     return;
   }
-  res.download(f.storageKey, f.name, { root });
+  if (f.storageKey.startsWith("drive:"))
+    res.attachment(f.name).send(await readUpload(f.storageKey));
+  else res.download(f.storageKey, f.name, { root });
 });

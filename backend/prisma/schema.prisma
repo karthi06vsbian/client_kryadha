@@ -797,3 +797,18 @@ model ClientPost {
   @@index([accessId,id])
   @@map("client_posts")
 }
+
+model DriveObject {
+  storageKey String @id @db.VarChar(64)
+  name String
+  bytes Bytes? @db.MediumBlob
+  checksum String? @db.Char(64)
+  remoteId String? @unique
+  draftId Int? @unique
+  revision Int @default(0)
+  pending Boolean @default(true)
+  retryAt DateTime @default(now())
+
+  @@index([pending, retryAt])
+  @@map("drive_objects")
+}

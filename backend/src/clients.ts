@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { randomBytes, createHash, randomUUID } from "node:crypto";
-import { mkdir, writeFile, unlink } from "node:fs/promises";
+import { queueFile, readUpload } from "./storage.js";
 import { resolve, basename, extname } from "node:path";
 import bcrypt from "bcryptjs";
 import { rateLimit } from "express-rate-limit";
@@ -422,7 +422,7 @@ for (const [router, fromAdmin] of [
       check(fromAdmin || kind !== "UPDATE");
       const file = req.file;
       check((kind === "DOCUMENT") === !!file, "Choose a document", 400);
-      let storageKey: string | undefined;
+
       if (file) {
         const signatures: Record<string, string> = {
           ".pdf": "25504446",
@@ -438,30 +438,31 @@ for (const [router, fromAdmin] of [
           "Choose a PDF, DOCX, XLSX, JPG or PNG",
           400,
         );
-        storageKey = randomUUID();
-        await mkdir(root, { recursive: true });
-        await writeFile(resolve(root, storageKey), file.buffer, {
-          mode: 0o600,
-          flag: "wx",
-        });
       }
-      try {
-        const post = await db.clientPost.create({
+      const post = await db.$transaction(async (tx) => {
+        const fileName = file ? basename(file.originalname).slice(-170) : null;
+        const storageKey =
+          file && fileName
+            ? await queueFile(
+                tx,
+                "Client-" + access.id + (fromAdmin ? "-Admin" : "-Client"),
+                fileName,
+                file.buffer,
+              )
+            : null;
+        return tx.clientPost.create({
           data: {
             accessId: access.id,
             fromAdmin,
             body,
             kind,
             storageKey,
-            fileName: file ? basename(file.originalname).slice(-170) : null,
+            fileName,
           },
           select: { id: true },
         });
-        res.status(201).json(post);
-      } catch (err) {
-        if (storageKey) await unlink(resolve(root, storageKey));
-        throw err;
-      }
+      });
+      res.status(201).json(post);
     },
   );
   router.get("/access/:accessId/files/:postId", async (req, res) => {
@@ -470,6 +471,8 @@ for (const [router, fromAdmin] of [
       where: { id: id.parse(req.params.postId), accessId: access.id },
     });
     check(post.storageKey && post.fileName, "File unavailable", 404);
-    res.download(post.storageKey, post.fileName, { root });
+    if (post.storageKey.startsWith("drive:"))
+      res.attachment(post.fileName).send(await readUpload(post.storageKey));
+    else res.download(post.storageKey, post.fileName, { root });
   });
 }

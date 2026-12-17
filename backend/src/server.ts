@@ -1,3 +1,4 @@
+import { syncDrive } from "./storage.js";
 import { clientPortal, clientAdmin, staffMeetings } from "./clients.js";
 import { drive, purgeSavedWords } from "./drive.js";
 import { drafts } from "./drafts.js";
@@ -111,6 +112,16 @@ const cleanFiles = () =>
   void purgeSavedWords().catch(() =>
     console.error("Saved file cleanup failed"),
   );
+async function runSync() {
+  try {
+    await syncDrive();
+  } catch {
+    console.error("Drive sync unavailable");
+  } finally {
+    setTimeout(runSync, 15000).unref();
+  }
+}
+void runSync();
 cleanFiles();
 setInterval(cleanFiles, 30000).unref();
 server.listen(

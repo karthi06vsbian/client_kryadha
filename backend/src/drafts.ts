@@ -1,3 +1,4 @@
+import { queueDraft } from "./storage.js";
 import { Router } from "express";
 import { z } from "zod";
 import sanitize from "sanitize-html";
@@ -93,6 +94,7 @@ drafts.put("/drafts/:id", async (req, res) => {
       "Another tab changed this document. Copy your edits before reloading.",
       409,
     );
+    await queueDraft(tx, userId, revision + 1);
     return tx.employeeDraft.findUniqueOrThrow({
       where: { userId },
       select: { revision: true, updatedAt: true },

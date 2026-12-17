@@ -7,10 +7,14 @@ export function DriveSettings() {
   const { toast } = usePortal();
   const { data, refetch, error } = useQuery({
     queryKey: ["drive-status"],
+    refetchInterval: 30000,
     queryFn: () =>
-      api<{ configured: boolean; folderId?: string; redirect_uri: string }>(
-        "/drive/status",
-      ),
+      api<{
+        configured: boolean;
+        pendingCount: number;
+        folderId?: string;
+        redirect_uri: string;
+      }>("/drive/status"),
   });
   const [busy, set] = useState(false);
   useEffect(() => {
@@ -44,10 +48,20 @@ export function DriveSettings() {
     <section>
       <h2>Company Google Drive</h2>
       <p>
-        Use the company account. Employees can save Word copies without signing
-        into Google. The website removes each saved copy after 7 days. Live
-        drafts and Drive files stay available.
+        Connect a private company folder for worker drafts, task and project
+        files, profile photos and client attachments. Uploads stay in the
+        database until Drive verifies each copy. Keep the folder private and
+        leave uploaded files unchanged so portal downloads keep working.
       </p>
+      {data && (
+        <p role="status">
+          {data.configured && data.folderId
+            ? "Drive linked"
+            : "Drive not connected"}
+          {" · "}
+          {data.pendingCount} pending sync
+        </p>
+      )}
       {error && <p>{error.message}</p>}
       {data && !data.configured && (
         <p>
@@ -137,8 +151,9 @@ export function DriveFiles({
         <p>Company Drive setup pending. Your draft stays saved here.</p>
       )}
       <p>
-        Only website copies expire after 7 days. Your live draft and company
-        Drive files are kept.
+        When connected, your draft syncs automatically to one Word document.
+        Save to Drive creates an extra snapshot. Website snapshot downloads
+        expire after 7 days.
       </p>
       {data?.files.map((f) => (
         <div key={f.id} className="docbar">

@@ -1,73 +1,37 @@
 import { Router } from "express";
+import { randomBytes } from "node:crypto";
 import {
-  createHash,
-  randomBytes,
-  createCipheriv,
-  createDecipheriv,
-  randomUUID,
-} from "node:crypto";
+  accessToken,
+  configured,
+  redirect_uri,
+  scope,
+  mime,
+  encrypt,
+  google,
+  token,
+  client_id,
+  uploadDrive,
+} from "./google.js";
 import { z } from "zod";
 import { db, check, permit, audit } from "./db.js";
 import { id } from "./admin.js";
 import { rateLimit } from "express-rate-limit";
 
 export const drive = Router();
-const client_id = process.env.GOOGLE_CLIENT_ID || "",
-  client_secret = process.env.GOOGLE_CLIENT_SECRET || "",
-  key = Buffer.from(process.env.DRIVE_TOKEN_KEY || "", "hex");
-const configured = !!client_id && !!client_secret && key.length === 32;
-const redirect_uri = process.env.FRONTEND_URL + "/admin/settings";
-const scope = "https://www.googleapis.com/auth/drive.file";
 const pending = new Map<number, { state: string; deadline: number }>();
-const mime =
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-function encrypt(value: string) {
-  const iv = randomBytes(12),
-    cipher = createCipheriv("aes-256-gcm", key, iv);
-  const data = Buffer.concat([cipher.update(value, "utf8"), cipher.final()]);
-  return Buffer.concat([iv, cipher.getAuthTag(), data]).toString("base64");
-}
-function decrypt(value: string) {
-  const b = Buffer.from(value, "base64");
-  const cipher = createDecipheriv("aes-256-gcm", key, b.subarray(0, 12));
-  cipher.setAuthTag(b.subarray(12, 28));
-  return Buffer.concat([
-    cipher.update(b.subarray(28)),
-    cipher.final(),
-  ]).toString();
-}
-async function google(url: string, options: RequestInit) {
-  const res = await fetch(url, {
-    ...options,
-    redirect: "error",
-    signal: AbortSignal.timeout(30000),
-  }).catch(() => null);
-  check(
-    res?.ok,
-    "Google Drive unavailable. Check the connection in Admin settings.",
-    424,
-  );
-  return res.json();
-}
-async function token(values: Record<string, string>) {
-  const response = await google("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    body: new URLSearchParams({ client_id, client_secret, ...values }),
-  });
-  return z
-    .object({
-      access_token: z.string().min(1),
-      refresh_token: z.string().optional(),
-    })
-    .parse(response);
-}
 drive.get("/drive/status", async (req, res) => {
   permit(req.actor, "admin");
   const linked = await db.companyDrive.findUnique({
     where: { id: 1 },
     select: { folderId: true },
   });
-  res.json({ configured, redirect_uri, folderId: linked?.folderId });
+  const pendingCount = await db.driveObject.count({ where: { pending: true } });
+  res.json({
+    configured,
+    redirect_uri,
+    folderId: linked?.folderId,
+    pendingCount,
+  });
 });
 drive.post("/drive/start", async (req, res) => {
   const a = req.actor;
@@ -208,53 +172,18 @@ drive.post(
     const bytes = Buffer.isBuffer(word)
       ? word
       : Buffer.from(await word.arrayBuffer());
-    const { access_token } = await token({
-      grant_type: "refresh_token",
-      refresh_token: decrypt(linked.encryptedToken),
-    });
+    const access_token = await accessToken(linked);
     const name =
       doc.user.employeeId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 60) +
       "-Workspace-" +
       new Date().toISOString().replace(/[:.]/g, "-") +
       ".docx";
-    const boundary = randomUUID();
-    const metadata = JSON.stringify({
+    const uploaded = await uploadDrive(
+      access_token,
+      linked.folderId,
       name,
-      parents: [linked.folderId],
-      mimeType: mime,
-    });
-    const body = Buffer.concat([
-      Buffer.from(
-        "--" +
-          boundary +
-          "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" +
-          metadata +
-          "\r\n--" +
-          boundary +
-          "\r\nContent-Type: " +
-          mime +
-          "\r\n\r\n",
-      ),
       bytes,
-      Buffer.from("\r\n--" + boundary + "--\r\n"),
-    ]);
-    const uploaded = await google(
-      "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,md5Checksum,size",
-      {
-        method: "POST",
-        headers: {
-          Authorization: "Bearer " + access_token,
-          "Content-Type": "multipart/related; boundary=" + boundary,
-        },
-        body: new Uint8Array(body),
-      },
-    );
-    check(
-      uploaded.id &&
-        Number(uploaded.size) === bytes.length &&
-        uploaded.md5Checksum === createHash("md5").update(bytes).digest("hex"),
-      "Could not verify the Drive copy.",
-      424,
+      mime,
     );
     const file = await db.savedWord.create({
       data: {

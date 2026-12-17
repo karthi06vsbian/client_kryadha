@@ -60,7 +60,7 @@ The public inquiry form stores a record in the visitor's browser using local sto
 
 **Admin → Members → Workspace** opens the selected Chief, Team Leader or Worker's latest saved personal draft. The read-only view refreshes on draft events and checks for updates every five seconds. Opening it is audited. A personal document does not become a task submission automatically.
 
-**Download Word** exports the saved personal document as a DOCX file. **Save to Drive** is a separate action that requires company Google Drive setup. If another session has changed a revision, preserve unsaved text before reloading the latest version. The code editor does not execute code.
+**Download Word** exports the saved personal document as a DOCX file. Once connected, Google Drive keeps one updated Word copy per employee. **Save to Drive** creates an additional snapshot. If another session has changed a revision, preserve unsaved text before reloading the latest version. The code editor does not execute code.
 
 ### 5. Review and close work
 
@@ -156,7 +156,7 @@ Sign in as Admin and grant a new test client access to **Vision benchmark**. In 
 | [backend/prisma](backend/prisma) | MySQL schema and versioned migrations |
 | [tests](tests) and [backend/tests](backend/tests) | Chrome workflows and backend integration tests |
 
-Next.js serves the main and client builds from its public directory. The API stores application data in MySQL through Prisma. Private files live under `FILE_STORAGE`. Staff receive Socket.IO refresh signals and fetch authorized data. The client project view also refreshes on focus and polls while visible.
+Next.js serves the main and client builds from its public directory. The API stores application data in MySQL through Prisma. New uploads queue in MySQL and sync to [company Google Drive](docs/internal.md#company-google-drive). Only older uploads use `FILE_STORAGE`. Staff receive Socket.IO refresh signals and fetch authorized data. The client project view also refreshes on focus and polls while visible.
 
 ## Offline recovery
 
