@@ -171,7 +171,16 @@ function Shell() {
     document.documentElement.dataset.theme = d?.me.theme || "system";
   }, [d?.me.theme]);
   const socket = useMemo(
-    () => io(host, { autoConnect: false, withCredentials: true }),
+    () => io(host || undefined, {
+      autoConnect: false,
+      withCredentials: true,
+      // HTTP polling works through the same-origin external rewrite.
+      ...(!host ? {
+        transports: ["polling"],
+        addTrailingSlash: false,
+        extraHeaders: { "X-Kryadha-Poll": "1" },
+      } : {}),
+    }),
     [],
   );
   useEffect(() => {

@@ -16,3 +16,8 @@ frontend/internal/public/client-site/
 *.log
 *.pem
 *.key
+
+/output/
+/tmp/
+/*.pdf
+.vercel/

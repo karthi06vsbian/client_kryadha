@@ -36,7 +36,14 @@ export function sockets(server: Http) {
   });
   io.use(async (s, next) => {
     try {
-      if (s.handshake.headers.origin !== process.env.FRONTEND_URL)
+      const headers = s.handshake.headers;
+      // Browsers may omit Origin on same-origin GET. The custom header
+      // requires a successful CORS preflight from any other browser origin.
+      const sameOriginPoll =
+        !headers.origin &&
+        headers["x-kryadha-poll"] === "1" &&
+        s.handshake.query.transport === "polling";
+      if (!sameOriginPoll && headers.origin !== process.env.FRONTEND_URL)
         throw Error();
       const current = await session(s.handshake.headers.cookie);
       if (current.user.force) throw Error();

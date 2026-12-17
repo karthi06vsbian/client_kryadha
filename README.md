@@ -186,6 +186,8 @@ Use Chrome and disposable data. The role and workflow suites create users, chang
 
 ## Deployment
 
+**[Deploy the full test environment on Vercel, Railway and Aiven](docs/cloud-testing.md)**. The guide covers dashboard settings, database TLS, the first Admin login, persistent uploads and verification.
+
 - Use a separate empty production database and [bootstrap only the first administrator](docs/internal.md#configuration-and-deployment). Never seed demo accounts in production.
 - Set the public API origins before building. Use same-site HTTPS, an exact frontend origin and a reverse proxy with WebSocket support. Back up MySQL and private uploads together.
 - For [company Google Drive](docs/internal.md#company-google-drive), configure the OAuth client, redirect URI and stable encryption key, then connect the company account under **Admin → Settings**. After a successful upload, the website copy expires after 168 hours. Drafts, task attachments and Drive files are excluded from that cleanup.

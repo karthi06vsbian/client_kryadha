@@ -13,6 +13,22 @@ check(
   process.env.NODE_ENV !== "production" || init,
   "Development seed disabled",
 );
+if (
+  init &&
+  process.argv.includes("--if-empty") &&
+  (await db.user.count()) > 0
+) {
+  await db.$disconnect();
+  console.log("Existing accounts found. Skipping bootstrap.");
+  process.exit(0);
+}
+if (init) {
+  check(process.env.BOOTSTRAP_EMAIL?.includes("@"), "Set BOOTSTRAP_EMAIL");
+  check(
+    Buffer.byteLength(process.env.BOOTSTRAP_PASSWORD || "") <= 72,
+    "Use at most 72 password bytes",
+  );
+}
 const secret = init
   ? process.env.BOOTSTRAP_PASSWORD
   : process.env.SEED_PASSWORD;

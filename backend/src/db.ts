@@ -1,10 +1,30 @@
 import "dotenv/config";
 import { PrismaClient, type Prisma } from "@prisma/client";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+function databaseConfig() {
+  const raw = process.env.DATABASE_URL!;
+  const url = new URL(raw);
+  const ca = process.env.MYSQL_CA_PEM?.replace(/\\n/g, "\n");
+  if (!ca) {
+    if (
+      process.env.RAILWAY_ENVIRONMENT_ID ||
+      url.hostname.endsWith(".aivencloud.com")
+    )
+      throw new Error("Set MYSQL_CA_PEM to the Aiven CA certificate");
+    return raw.replace(/^mysql:/, "mariadb:");
+  }
+  return {
+    host: url.hostname,
+    port: Number(url.port || 3306),
+    user: decodeURIComponent(url.username),
+    password: decodeURIComponent(url.password),
+    database: decodeURIComponent(url.pathname.slice(1)),
+    ssl: { ca, rejectUnauthorized: true },
+    connectionLimit: 5,
+  };
+}
 export const db = new PrismaClient({
-  adapter: new PrismaMariaDb(
-    process.env.DATABASE_URL!.replace(/^mysql:/, "mariadb:"),
-  ),
+  adapter: new PrismaMariaDb(databaseConfig()),
 });
 export const roles = {
   ADMIN: ["admin", "security"],
@@ -300,7 +320,8 @@ export async function context(
     teams = (await db.team.findMany({ select: { id: true } })).map((t) => t.id);
   } else {
     const teamOr: Prisma.TeamWhereInput[] = [];
-    if (explicitTeamIds.length > 0) teamOr.push({ id: { in: explicitTeamIds } });
+    if (explicitTeamIds.length > 0)
+      teamOr.push({ id: { in: explicitTeamIds } });
     if (hasGlobalRole("CHIEF")) teamOr.push({ chiefId: uid });
     if (hasGlobalRole("TEAM_LEADER")) teamOr.push({ leaderId: uid });
     if (hasGlobalRole("WORKER")) {

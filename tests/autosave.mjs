@@ -3,6 +3,10 @@ import JSZip from "jszip";
 import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 
+const api =
+  process.env.QA_SAME_ORIGIN === "1"
+    ? "http://localhost:3103"
+    : "http://localhost:4103";
 const pass = process.env.SEED_PASSWORD;
 assert(pass && new URL(process.env.DATABASE_URL).pathname.endsWith("_qa"));
 const browser = await chromium.launch({ channel: "chrome" });
@@ -54,8 +58,7 @@ try {
   for (const msg of [marker, marker + " updated"]) {
     const saved = worker.waitForResponse(
       (r) =>
-        r.url() === "http://localhost:4103/api/drafts/8" &&
-        r.request().method() === "PUT",
+        r.url() === api + "/api/drafts/8" && r.request().method() === "PUT",
     );
     const start = Date.now();
     await editor.fill(msg);

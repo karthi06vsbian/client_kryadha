@@ -26,6 +26,7 @@ check(
       origin.startsWith("http://localhost:")),
   "Set FRONTEND_URL",
 );
+if (process.env.RAILWAY_ENVIRONMENT_ID) app.set("trust proxy", 1);
 app.disable("x-powered-by");
 app.use(
   helmet({ crossOriginResourcePolicy: { policy: "same-site" } }),
@@ -40,6 +41,7 @@ app.use(
   express.json({ limit: "2mb" }),
 );
 app.get("/health", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
   await db.role.count();
   res.json({ ok: true });
 });

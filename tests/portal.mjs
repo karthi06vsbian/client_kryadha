@@ -4,7 +4,10 @@ import assert from "node:assert/strict";
 const password = process.env.SEED_PASSWORD;
 assert(password, "Set SEED_PASSWORD for local demo accounts");
 const browser = await chromium.launch({ channel: "chrome" });
-const base = "http://localhost:3101";
+const base =
+  process.env.QA_SAME_ORIGIN === "1"
+    ? "http://localhost:3103"
+    : "http://localhost:3101";
 try {
   const page = await browser.newPage();
   page.setDefaultTimeout(18000);

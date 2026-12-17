@@ -20,7 +20,8 @@
     "pregenerate": "node scripts/dev-tools.mjs",
     "premigrate": "node scripts/dev-tools.mjs",
     "preseed": "node scripts/dev-tools.mjs",
-    "pretest": "node scripts/dev-tools.mjs"
+    "pretest": "node scripts/dev-tools.mjs",
+    "build:vercel": "node scripts/vercel-build.mjs"
   },
   "devDependencies": {
     "@types/node": "^22",

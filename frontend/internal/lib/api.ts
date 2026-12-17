@@ -1,5 +1,5 @@
 import { serviceFetch } from "../../shared/serviceFetch";
-export const host =
+export const host = process.env.NEXT_PUBLIC_PROXY_API === "1" ? "" :
   process.env.NEXT_PUBLIC_API_ORIGIN || "http://localhost:4101";
 let refreshing: Promise<Response> | undefined;
 export async function api<T = unknown>(

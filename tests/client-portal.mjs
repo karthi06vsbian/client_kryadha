@@ -2,7 +2,10 @@ import { chromium } from "playwright";
 import { randomBytes } from "node:crypto";
 import assert from "node:assert/strict";
 const url = "http://localhost:3103",
-  api = "http://localhost:4103/api";
+  api =
+    process.env.QA_SAME_ORIGIN === "1"
+      ? url + "/api"
+      : "http://localhost:4103/api";
 assert(new URL(process.env.DATABASE_URL).pathname.endsWith("_qa"));
 const browser = await chromium.launch({ channel: "chrome" });
 const key = "QA" + Date.now(),
@@ -121,7 +124,10 @@ try {
   await has(c, "REQUESTED");
   await a.reload({ waitUntil: "domcontentloaded" });
   await a.locator("select").first().selectOption(String(client.id));
-  await a.locator(".tabs").getByRole("button", { name: "Meetings", exact: true }).click();
+  await a
+    .locator(".tabs")
+    .getByRole("button", { name: "Meetings", exact: true })
+    .click();
   await has(a, "Review " + key);
   await a
     .locator(".cx-box")
@@ -157,9 +163,11 @@ try {
   await has(a, "Message " + key);
   await click(a, "Documents");
   await has(a, "Sample file");
-  const doc = await a
+  const href = await a
     .getByRole("link", { name: /Download logo/ })
     .getAttribute("href");
+  assert(href);
+  const doc = new URL(href, url).href;
   assert.equal((await a.request.get(doc)).status(), 200);
   console.log(
     "Project update, messages and authenticated document download OK",
