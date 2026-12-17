@@ -16,8 +16,22 @@ try {
   await page.goto(base, { waitUntil: "domcontentloaded" });
   await page.locator("#root h1").first().waitFor();
   console.log("Main site loaded");
-  await page.goto(base + "/admin", { waitUntil: "domcontentloaded" });
+  const authRequests = [];
+  const trackAuth = (request) => {
+    if (new URL(request.url()).pathname.startsWith("/api/auth/"))
+      authRequests.push(request.url());
+  };
+  page.on("request", trackAuth);
+  const entry = await page.goto(base + "/admin", {
+    waitUntil: "domcontentloaded",
+  });
+  const html = await entry.text();
   await page.getByRole("link", { name: "Client Portal", exact: true }).click();
+  page.off("request", trackAuth);
+  if (process.env.QA_SAME_ORIGIN === "1") {
+    assert.match(html, /class="portal-entry"/);
+    assert.deepEqual(authRequests, []);
+  }
   await page.getByText("Client Portal Sign In").waitFor();
   assert.equal(new URL(page.url()).pathname, "/client/login");
   await page.getByRole("link", { name: /Team access/ }).click();
