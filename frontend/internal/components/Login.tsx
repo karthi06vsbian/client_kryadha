@@ -1,5 +1,5 @@
 import { useForm } from "react-hook-form";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowRight,
   Eye,
@@ -31,6 +31,8 @@ export function Login({
   force?: boolean;
   expired?: boolean;
 }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const [inside, enter] = useState(expired);
   const [role, choose] = useState<(typeof roles)[number]>();
   const [forgot, set] = useState(false),
@@ -109,7 +111,11 @@ export function Login({
               })
             ) : (
               <>
-                <button className="portal-choice" onClick={() => enter(true)}>
+                <button
+                  className="portal-choice"
+                  disabled={!ready}
+                  onClick={() => enter(true)}
+                >
                   <PanelsTopLeft />
                   Internal Portal
                   <ArrowRight />
