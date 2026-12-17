@@ -1,0 +1,20 @@
+{
+  "name": "kryadha-rd-labs-web",
+  "private": true,
+  "version": "3.2.0",
+  "type": "module",
+  "description": "KRYADHA R&D LABS — Ultra-Lightweight React Corporate & IP Vault Platform",
+  "scripts": {
+    "dev": "vite --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --port 4173"
+  },
+  "dependencies": {
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.1",
+    "vite": "^6.4.6"
+  }
+}

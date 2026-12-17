@@ -1,0 +1,34 @@
+{
+  "name": "kryadha",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "frontend/internal"
+  ],
+  "scripts": {
+    "generate": "npm run generate -w backend",
+    "migrate": "npm run migrate -w backend",
+    "seed": "npm run seed -w backend",
+    "build": "npm run site && npm run generate && npm run build -w api && npm run build -w web",
+    "test": "npm test -w backend",
+    "dev": "npm run site && concurrently -k \"npm run dev -w api\" \"npm run dev -w web\" \"npm --prefix frontend/main run build -- --watch\" \"npm --prefix frontend/client-portal run build -- --watch\"",
+    "site": "npm --prefix frontend/main run build && npm --prefix frontend/client-portal run build",
+    "start": "concurrently -k \"npm start -w api\" \"npm start -w web\"",
+    "postinstall": "npm --prefix frontend/main ci && npm --prefix frontend/client-portal ci",
+    "test:portal": "node tests/portal.mjs",
+    "presite": "node scripts/dev-tools.mjs",
+    "pregenerate": "node scripts/dev-tools.mjs",
+    "premigrate": "node scripts/dev-tools.mjs",
+    "preseed": "node scripts/dev-tools.mjs",
+    "pretest": "node scripts/dev-tools.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "playwright": "^1.58",
+    "prettier": "^3",
+    "typescript": "^5.9"
+  },
+  "dependencies": {
+    "concurrently": "^9"
+  }
+}
