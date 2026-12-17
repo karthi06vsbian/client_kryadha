@@ -4,6 +4,8 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import {
   db,
+  lockAccounts,
+  accountIsolation,
   staff,
   check,
   permit,
@@ -132,6 +134,7 @@ async function saveMember(req: Request, res: Response) {
   const hash = pw ? await bcrypt.hash(pw, 12) : "";
   const saved = await db.$transaction(
     async (tx) => {
+      await lockAccounts(tx);
       check(
         !(await tx.user.findFirst({
           where: {
@@ -256,7 +259,7 @@ async function saveMember(req: Request, res: Response) {
       }
       return u;
     },
-    { isolationLevel: "Serializable" },
+    { isolationLevel: accountIsolation },
   );
   await audit(
     a,
@@ -500,6 +503,7 @@ admin.post("/registrations/:id/verify", async (req, res) => {
     : null;
   const updated = await db.$transaction(
     async (tx) => {
+      await lockAccounts(tx);
       const target = await tx.user.findUniqueOrThrow({
         where: { id: uid },
         select: { id: true, pendingApproval: true },
@@ -566,7 +570,7 @@ admin.post("/registrations/:id/verify", async (req, res) => {
       });
       return approvedUser;
     },
-    { isolationLevel: "Serializable" },
+    { isolationLevel: accountIsolation },
   );
   await audit(
     a,

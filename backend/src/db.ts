@@ -1,11 +1,28 @@
 import "dotenv/config";
 import { PrismaClient, type Prisma } from "@prisma/client";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+const databaseHost = new URL(process.env.DATABASE_URL!).hostname.toLowerCase();
+const cloudTiDB = databaseHost.endsWith(".tidbcloud.com");
+export const tidb =
+  cloudTiDB || (process.env.LOCAL_TIDB === "1" && databaseHost === "127.0.0.1");
+export const accountIsolation = tidb ? "ReadCommitted" : "Serializable";
+
+// TiDB lacks SERIALIZABLE. Lock one stable row before checking shared
+// login identifiers and last-admin invariants in account transactions.
+export async function lockAccounts(tx: Prisma.TransactionClient) {
+  if (tidb) {
+    const rows = await tx.$queryRaw<
+      { id: number }[]
+    >`SELECT id FROM roles WHERE name = 'ADMIN' FOR UPDATE`;
+    if (!rows.length) throw new Error("Missing administrator role");
+  }
+}
+
 function databaseConfig() {
   const raw = process.env.DATABASE_URL!;
   const url = new URL(raw);
   const ca = process.env.MYSQL_CA_PEM?.replace(/\\n/g, "\n");
-  if (!ca) {
+  if (!ca && !cloudTiDB) {
     if (
       process.env.RAILWAY_ENVIRONMENT_ID ||
       url.hostname.endsWith(".aivencloud.com")
@@ -19,7 +36,11 @@ function databaseConfig() {
     user: decodeURIComponent(url.username),
     password: decodeURIComponent(url.password),
     database: decodeURIComponent(url.pathname.slice(1)),
-    ssl: { ca, rejectUnauthorized: true },
+    ssl: {
+      ca: cloudTiDB ? undefined : ca,
+      rejectUnauthorized: true,
+      servername: url.hostname,
+    },
     connectionLimit: 5,
   };
 }

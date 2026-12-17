@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
-import { db, context, audit, check, paths } from "./db.js";
+import { db, tidb, lockAccounts, context, audit, check, paths } from "./db.js";
 const env = process.env,
   A = env.JWT_ACCESS_SECRET!,
   R = env.JWT_REFRESH_SECRET!;
@@ -131,6 +131,7 @@ auth.post("/register", registerLimit, async (req, res) => {
   const email = b.email.toLowerCase();
   const passwordHash = await bcrypt.hash(b.password, 12);
   const created = await db.$transaction(async (tx) => {
+    await lockAccounts(tx);
     check(
       !(await tx.user.findFirst({
         where: {
@@ -182,7 +183,7 @@ auth.post("/register", registerLimit, async (req, res) => {
       },
     });
     return u;
-  });
+  }, tidb ? { isolationLevel: "ReadCommitted" } : undefined);
   res.status(201).json({
     ...created,
     message: "Registration submitted for administrator approval.",

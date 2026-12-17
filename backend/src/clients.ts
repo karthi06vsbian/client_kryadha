@@ -6,7 +6,7 @@ import bcrypt from "bcryptjs";
 import { rateLimit } from "express-rate-limit";
 import multer from "multer";
 import { z } from "zod";
-import { db, check, permit, audit, projectWhere } from "./db.js";
+import { db, tidb, accountIsolation, check, permit, audit, projectWhere } from "./db.js";
 import { password, cookie } from "./auth.js";
 import { id, text } from "./admin.js";
 
@@ -128,6 +128,7 @@ clientPortal.post("/login", limiter, async (req, res) => {
   const raw = randomBytes(32).toString("hex");
   await db.$transaction(
     async (tx) => {
+      if (tidb) await tx.$queryRaw`SELECT id FROM client_accounts WHERE id = ${client.id} FOR UPDATE`;
       await tx.clientAccount.findFirstOrThrow({
         where: {
           id: client.id,
@@ -148,7 +149,7 @@ clientPortal.post("/login", limiter, async (req, res) => {
         },
       });
     },
-    { isolationLevel: "Serializable" },
+    { isolationLevel: accountIsolation },
   );
   res.cookie(sessionName, raw, flags).json({
     id: client.id,

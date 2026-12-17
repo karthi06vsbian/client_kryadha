@@ -181,6 +181,7 @@ test("self-registration validates input, hashes at cost 12, forces pendingApprov
   let failedIncremented = false;
 
   const restore = stubDb({
+    $queryRaw: async () => [{ id: 1 }],
     $transaction: async (fn: (tx: typeof db) => unknown) => fn(db),
     user: {
       findFirst: async ({ where }: { where: Record<string, unknown> }) => {
@@ -318,6 +319,7 @@ test("admin registration verification, role ceiling + session revocation, last-a
   let verifiedUserUpdate: Record<string, unknown> | null = null;
 
   const restore = stubDb({
+    $queryRaw: async () => [{ id: 1 }],
     $transaction: async (fn: (tx: typeof db) => unknown) => fn(db),
     role: {
       findUniqueOrThrow: async ({ where }: { where: { id?: number; name?: string } }) => {
