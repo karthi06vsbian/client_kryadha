@@ -16,6 +16,8 @@ import { portal, publicCertificates } from "./portal.js";
 import { admin } from "./admin.js";
 import { work } from "./work.js";
 import { files } from "./files.js";
+import { ai } from "./ai.js";
+import { github, githubWebhook } from "./github.js";
 import { refresh, sockets } from "./presence.js";
 const app = express(),
   server = createServer(app),
@@ -51,6 +53,11 @@ app.get("/health", async (req, res) => {
   await db.role.count();
   res.json({ ok: true });
 });
+app.use(
+  "/api/github/webhook",
+  express.raw({ type: "application/json", limit: "2mb" }),
+  githubWebhook,
+);
 app.use("/api", (req, res, next) => {
   res.setHeader("Cache-Control", "private,no-store");
   if (req.method !== "GET") {
@@ -76,6 +83,8 @@ app.use(
   portal,
   work,
   files,
+  ai,
+  github,
   integrations,
   admin,
 );

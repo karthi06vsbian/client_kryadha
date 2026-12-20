@@ -6,6 +6,7 @@ import { TableKit } from "@tiptap/extension-table";
 import TextAlign from "@tiptap/extension-text-align";
 import { api, type Detail, stamp } from "../lib/api";
 import { Files, ReadOnly, useDetail } from "./Task";
+import { AiAssistant } from "./AiAssistant";
 import { usePortal } from "./ui";
 loader.config({ paths: { vs: "/monaco/vs" } });
 export function Rich({
@@ -383,6 +384,7 @@ function Board({ t }: { t: Detail }) {
           </>
         )}
       </section>
+      <AiAssistant taskId={t.id} getDraft={() => draft.current.content} />
     </>
   );
 }

@@ -50,6 +50,7 @@ export type Person = {
   email?: string;
   phone?: string;
   username?: string;
+  githubUsername?: string | null;
   active: boolean;
   joined?: string;
   lastLogin?: string;
@@ -156,6 +157,47 @@ export type State = {
   credits: (History & { employeeId: number; reason: string; points: number })[];
   certificates: Cert[];
   performance: { userId: number; grade: string; points: number }[];
+  contributions?: {
+    userId: number;
+    commits: number;
+    submissions: number;
+    approved: number;
+    events: number;
+    gitCommits: number;
+    gitPushes: number;
+    gitPrs: number;
+    total: number;
+  }[];
+  commitTimeline?: {
+    day: string;
+    commits: number;
+    submissions: number;
+    gitCommits: number;
+    gitPrs: number;
+    total: number;
+  }[];
+  githubRepos?: {
+    id: number;
+    teamId: number;
+    projectId?: number | null;
+    owner: string;
+    repo: string;
+    branch: string;
+    addedById: number;
+    lastSyncedAt?: string | null;
+  }[];
+  gitEvents?: {
+    id: number;
+    repositoryId: number;
+    kind: string;
+    authorLogin: string;
+    userId?: number | null;
+    title: string;
+    state?: string | null;
+    url?: string | null;
+    commitCount: number;
+    occurredAt: string;
+  }[];
   reviews: (History & {
     employeeId: number;
     reason: string;

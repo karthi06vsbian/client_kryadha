@@ -87,6 +87,7 @@ model User {
   id                   Int            @id @default(autoincrement())
   employeeId           String         @unique
   username             String         @unique
+  githubUsername       String?        @unique
   email                String         @unique
   name                 String
   phone                String
@@ -141,8 +142,10 @@ model User {
   invitation_user      Invitation[]   @relation("Invitationuser")
   employeeDraft        EmployeeDraft?
   savedWord            SavedWord[]
-  userRoles            UserRole[]     @relation("UserRoleUser")
-  assignedRoles        UserRole[]     @relation("UserRoleAssigner")
+  userRoles            UserRole[]       @relation("UserRoleUser")
+  assignedRoles        UserRole[]       @relation("UserRoleAssigner")
+  addedRepositories    TeamRepository[] @relation("RepoAddedBy")
+  githubEvents         GitHubEvent[]    @relation("GitHubEventUser")
 
   @@index([roleId])
   @@index([active, name])
@@ -165,8 +168,9 @@ model Team {
   projectTeam_team ProjectTeam[] @relation("ProjectTeamteam")
   task_team        Task[]        @relation("Taskteam")
   assignment_team  Assignment[]  @relation("Assignmentteam")
-  activity_team    Activity[]    @relation("Activityteam")
+  activity_team    Activity[]       @relation("Activityteam")
   userRoles        UserRole[]
+  repositories     TeamRepository[]
 
   @@index([chiefId])
   @@index([leaderId])
@@ -213,8 +217,9 @@ model Project {
   certificate_project Certificate[] @relation("Certificateproject")
   file_project        File[]        @relation("Fileproject")
   event_project       Event[]       @relation("Eventproject")
-  meeting_project     Meeting[]     @relation("Meetingproject")
+  meeting_project     Meeting[]        @relation("Meetingproject")
   userRoles           UserRole[]
+  repositories        TeamRepository[]
 
   @@index([chiefId])
   @@index([leadId])
@@ -811,4 +816,51 @@ model DriveObject {
 
   @@index([pending, retryAt])
   @@map("drive_objects")
+}
+
+model TeamRepository {
+  id            Int           @id @default(autoincrement())
+  teamId        Int
+  projectId     Int?
+  owner         String        @db.VarChar(100)
+  repo          String        @db.VarChar(100)
+  branch        String        @default("main") @db.VarChar(100)
+  webhookSecret String?       @db.VarChar(128)
+  addedById     Int
+  lastSyncedAt  DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  team          Team          @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  project       Project?      @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  addedBy       User          @relation("RepoAddedBy", fields: [addedById], references: [id])
+  events        GitHubEvent[]
+
+  @@unique([teamId, owner, repo])
+  @@index([teamId])
+  @@index([projectId])
+  @@index([addedById])
+  @@map("team_repositories")
+}
+
+model GitHubEvent {
+  id           Int            @id @default(autoincrement())
+  repositoryId Int
+  kind         String         @db.VarChar(24)
+  externalId   String         @db.VarChar(100)
+  authorLogin  String         @db.VarChar(100)
+  authorName   String?        @db.VarChar(170)
+  userId       Int?
+  title        String         @db.VarChar(300)
+  state        String?        @db.VarChar(40)
+  url          String?        @db.VarChar(500)
+  commitCount  Int            @default(1)
+  occurredAt   DateTime
+  createdAt    DateTime       @default(now())
+  repository   TeamRepository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  user         User?          @relation("GitHubEventUser", fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([repositoryId, kind, externalId])
+  @@index([repositoryId, occurredAt])
+  @@index([userId])
+  @@map("github_events")
 }

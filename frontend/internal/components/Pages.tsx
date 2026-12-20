@@ -459,6 +459,8 @@ function Dashboard() {
               ))}
             </section>
           </div>
+          <Contributions />
+          <GitHubRepos />
           <section>
             <h2>Recent activity</h2>
             <History logs={d.activity.slice(0, 6)} />
@@ -1083,5 +1085,261 @@ function Personal({ page }: { page: string }) {
       ))}
       {!d.notifications.length && <Empty text="Your inbox is clear" />}
     </section>
+  );
+}
+function Contributions() {
+  const { d, person } = usePortal();
+  const rows = d.contributions || [];
+  const timeline = d.commitTimeline || [];
+  if (!rows.length && !timeline.length) return null;
+  const maxTotal = Math.max(1, ...rows.map((r) => r.total));
+  const maxDay = Math.max(1, ...timeline.map((t) => t.total));
+  return (
+    <div className="duo">
+      <section>
+        <header>
+          <h2>Employee commits &amp; contributions</h2>
+          <small>GitHub Commits · PRs · Versions · Submissions</small>
+        </header>
+        <div className="contrib-list">
+          {rows.slice(0, 8).map((r) => {
+            const gitTotal = r.gitCommits + r.gitPrs;
+            return (
+              <div key={r.userId} className="contrib-row">
+                <div className="contrib-head">
+                  <span>{person(r.userId)}</span>
+                  <small>
+                    {r.gitCommits} git commits · {r.gitPrs} PRs · {r.commits}{" "}
+                    versions · {r.submissions} subs
+                  </small>
+                </div>
+                <div
+                  className="contrib-bar-track"
+                  title={`${r.total} total contributions (${gitTotal} GitHub)`}
+                >
+                  <span
+                    className="contrib-bar-commits"
+                    style={{
+                      width: `${((r.gitCommits + r.commits) / maxTotal) * 100}%`,
+                    }}
+                  />
+                  <span
+                    className="contrib-bar-subs"
+                    style={{
+                      width: `${((r.gitPrs + r.submissions) / maxTotal) * 100}%`,
+                    }}
+                  />
+                  <span
+                    className="contrib-bar-events"
+                    style={{ width: `${(r.events / maxTotal) * 100}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+          {!rows.length && <Empty text="No contributions recorded yet" />}
+        </div>
+        <div className="contrib-legend">
+          <span>
+            <i style={{ background: "var(--accent)" }} /> Git &amp; Doc Commits
+          </span>
+          <span>
+            <i style={{ background: "var(--good)" }} /> PRs &amp; Submissions
+          </span>
+          <span>
+            <i style={{ background: "#8a7ff0" }} /> Activity
+          </span>
+        </div>
+      </section>
+      <section>
+        <header>
+          <h2>14-day commit &amp; PR activity</h2>
+          <small>
+            {timeline.reduce((sum, x) => sum + x.total, 0)} total in 14d
+          </small>
+        </header>
+        <div className="timeline-bars">
+          {timeline.map((item) => (
+            <div
+              key={item.day}
+              className="timeline-col"
+              title={`${item.day}: ${item.gitCommits} git commits, ${item.gitPrs} PRs, ${item.commits} versions, ${item.submissions} submissions`}
+            >
+              <div
+                className="timeline-bar"
+                style={{
+                  height: item.total
+                    ? `${Math.max(10, Math.round((item.total / maxDay) * 100))}%`
+                    : "4px",
+                  opacity: item.total ? 1 : 0.25,
+                }}
+              />
+              <span className="timeline-label">{item.day.slice(8)}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+function GitHubRepos() {
+  const { d, reload, toast } = usePortal();
+  const isLeader = d.me.role === "TEAM_LEADER";
+  const myTeams = d.teams.filter((t) => t.leaderId === d.me.id);
+  const repos = d.githubRepos || [];
+  const events = d.gitEvents || [];
+  const [repoUrl, setRepoUrl] = useState("");
+  const [branch, setBranch] = useState("main");
+  const [teamId, setTeamId] = useState<number>(myTeams[0]?.id ?? 0);
+  const [busy, setBusy] = useState(false);
+
+  if (!isLeader && !repos.length) return null;
+
+  async function addRepo(e: React.FormEvent) {
+    e.preventDefault();
+    if (!repoUrl.trim() || !teamId || busy) return;
+    setBusy(true);
+    try {
+      const res = await api<{ sync?: { commitsSynced: number; pullsSynced: number; error?: string } }>("/github/repos", {
+        teamId,
+        repoUrl: repoUrl.trim(),
+        branch: branch.trim() || "main",
+      });
+      setRepoUrl("");
+      toast(
+        res.sync?.error
+          ? `Repo linked (sync note: ${res.sync.error})`
+          : `Repo linked · ${res.sync?.commitsSynced ?? 0} commits, ${res.sync?.pullsSynced ?? 0} PRs synced`,
+      );
+      reload();
+    } catch (err) {
+      toast((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function syncRepo(id: number) {
+    setBusy(true);
+    try {
+      const res = await api<{ commitsSynced: number; pullsSynced: number }>(
+        `/github/repos/${id}/sync`,
+        {},
+      );
+      toast(`Synced ${res.commitsSynced} commits & ${res.pullsSynced} PRs`);
+      reload();
+    } catch (err) {
+      toast((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeRepo(id: number) {
+    if (!confirm("Remove this GitHub repository from tracking?")) return;
+    setBusy(true);
+    try {
+      await api(`/github/repos/${id}`, undefined, "DELETE");
+      toast("Repository removed");
+      reload();
+    } catch (err) {
+      toast((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="duo">
+      <section>
+        <header>
+          <h2>Tracked GitHub repositories</h2>
+          <small>{repos.length} linked</small>
+        </header>
+        {isLeader && myTeams.length > 0 && (
+          <form className="filters" onSubmit={addRepo} style={{ marginBottom: 12 }}>
+            {myTeams.length > 1 && (
+              <select
+                value={teamId}
+                onChange={(e) => setTeamId(Number(e.target.value))}
+              >
+                {myTeams.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            )}
+            <input
+              placeholder="https://github.com/owner/repo"
+              value={repoUrl}
+              onChange={(e) => setRepoUrl(e.target.value)}
+              disabled={busy}
+            />
+            <input
+              placeholder="Branch"
+              value={branch}
+              onChange={(e) => setBranch(e.target.value)}
+              style={{ maxWidth: 110 }}
+              disabled={busy}
+            />
+            <button className="primary" type="submit" disabled={busy || !repoUrl.trim()}>
+              Track repo
+            </button>
+          </form>
+        )}
+        {repos.map((r) => (
+          <div key={r.id} className="feed">
+            <span>
+              <strong>
+                {r.owner}/{r.repo}
+              </strong>
+              <small>
+                Branch: {r.branch} ·{" "}
+                {r.lastSyncedAt ? `Synced ${stamp(r.lastSyncedAt)}` : "Not synced yet"}
+              </small>
+            </span>
+            <div className="actions">
+              <button
+                className="outline"
+                disabled={busy}
+                onClick={() => void syncRepo(r.id)}
+              >
+                Sync
+              </button>
+              {isLeader && myTeams.some((t) => t.id === r.teamId) && (
+                <button
+                  className="outline"
+                  disabled={busy}
+                  onClick={() => void removeRepo(r.id)}
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+        {!repos.length && <Empty text="No GitHub repositories linked yet" />}
+      </section>
+      <section>
+        <header>
+          <h2>Recent GitHub commits &amp; PRs</h2>
+          <small>{events.length} events</small>
+        </header>
+        {events.slice(0, 8).map((ev) => (
+          <div key={ev.id} className="feed">
+            <span>
+              {ev.title}
+              <small>
+                {ev.authorLogin} · {ev.kind.replace("_", " ")}
+                {ev.state ? ` (${ev.state})` : ""} · {stamp(ev.occurredAt)}
+              </small>
+            </span>
+            <Badge value={ev.kind === "pull_request" ? ev.state || "PR" : ev.kind} />
+          </div>
+        ))}
+        {!events.length && <Empty text="Sync a repository or send a webhook to see live events" />}
+      </section>
+    </div>
   );
 }

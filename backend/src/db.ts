@@ -140,6 +140,7 @@ export const basic = {
 export const profile = {
   ...basic,
   username: true,
+  githubUsername: true,
   email: true,
   phone: true,
   joined: true,

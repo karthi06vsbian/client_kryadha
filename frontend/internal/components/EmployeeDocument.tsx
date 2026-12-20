@@ -5,6 +5,7 @@ import { Download, FileText, Eye, Save } from "lucide-react";
 import { api, stamp } from "../lib/api";
 import { usePortal } from "./ui";
 import { Rich } from "./Workspace";
+import { AiAssistant } from "./AiAssistant";
 
 type Draft = { content: string; revision: number; updatedAt: string | null };
 export default function EmployeeDocument({ employee }: { employee?: number }) {
@@ -246,6 +247,7 @@ function Writer({ initial, path }: { initial: Draft; path: string }) {
         revision={state.revision}
         ready={status === "Saved" && !state.dirty && !state.busy && !!words}
       />
+      <AiAssistant getDraft={() => state.content} />
     </div>
   );
 }

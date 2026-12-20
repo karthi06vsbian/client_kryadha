@@ -91,6 +91,9 @@ async function snapshot(a: Actor) {
     activity,
     submissions,
     files,
+    versions,
+    githubRepos,
+    gitEvents,
   ] = await Promise.all([
     db.user.findUniqueOrThrow({ where: { id: a.id }, select: profile }),
     db.setting.findUnique({ where: { key: "name" } }),
@@ -211,11 +214,124 @@ async function snapshot(a: Actor) {
             createdAt: true,
           },
         }),
+    a.admin
+      ? []
+      : db.version.findMany({
+          where: { document: { task: taskWhere(a) } },
+          select: { authorId: true, createdAt: true },
+        }),
+    a.admin
+      ? []
+      : db.teamRepository.findMany({
+          where: a.global ? {} : { teamId: { in: a.teams } },
+          select: {
+            id: true,
+            teamId: true,
+            projectId: true,
+            owner: true,
+            repo: true,
+            branch: true,
+            addedById: true,
+            lastSyncedAt: true,
+          },
+          orderBy: { id: "desc" },
+        }),
+    a.admin
+      ? []
+      : db.gitHubEvent.findMany({
+          where: {
+            repository: a.global ? {} : { teamId: { in: a.teams } },
+          },
+          select: {
+            id: true,
+            repositoryId: true,
+            kind: true,
+            authorLogin: true,
+            userId: true,
+            title: true,
+            state: true,
+            url: true,
+            commitCount: true,
+            occurredAt: true,
+          },
+          orderBy: { occurredAt: "desc" },
+          take: 250,
+        }),
   ]);
   const performance = privateIds.map((userId) => {
     const c = credits.filter((x) => x.employeeId === userId),
       points = c.reduce((n, x) => n + x.points, 0);
-    return {
+    const contributionIds = a.role === "WORKER" ? [a.id] : userIds;
+  const contributions = a.admin
+    ? []
+    : contributionIds
+        .map((userId) => {
+          const commits = versions.filter((v) => v.authorId === userId).length;
+          const userSubs = submissions.filter((s) => s.authorId === userId);
+          const approved = userSubs.filter(
+            (s) => s.status === "Approved",
+          ).length;
+          const events = activity.filter((x) => x.actorId === userId).length;
+          const userGit = gitEvents.filter((g) => g.userId === userId);
+          const gitCommits = userGit.filter((g) => g.kind === "commit").length;
+          const gitPushes = userGit
+            .filter((g) => g.kind === "push")
+            .reduce((n, g) => n + g.commitCount, 0);
+          const gitPrs = userGit.filter(
+            (g) => g.kind === "pull_request",
+          ).length;
+          return {
+            userId,
+            commits,
+            submissions: userSubs.length,
+            approved,
+            events,
+            gitCommits,
+            gitPushes,
+            gitPrs,
+            total:
+              commits + userSubs.length + events + gitCommits + gitPrs,
+          };
+        })
+        .sort((x, y) => y.total - x.total);
+  const nowDay = new Date();
+  const commitTimeline = a.admin
+    ? []
+    : Array.from({ length: 14 }, (_, idx) => {
+        const d = new Date(
+          Date.UTC(
+            nowDay.getUTCFullYear(),
+            nowDay.getUTCMonth(),
+            nowDay.getUTCDate() - (13 - idx),
+          ),
+        );
+        const day = d.toISOString().slice(0, 10);
+        const commits = versions.filter(
+          (v) => v.createdAt.toISOString().slice(0, 10) === day,
+        ).length;
+        const subs = submissions.filter(
+          (s) => s.createdAt.toISOString().slice(0, 10) === day,
+        ).length;
+        const gitCommits = gitEvents.filter(
+          (g) =>
+            g.kind === "commit" &&
+            g.occurredAt.toISOString().slice(0, 10) === day,
+        ).length;
+        const gitPrs = gitEvents.filter(
+          (g) =>
+            g.kind === "pull_request" &&
+            g.occurredAt.toISOString().slice(0, 10) === day,
+        ).length;
+        return {
+          day,
+          commits,
+          submissions: subs,
+          gitCommits,
+          gitPrs,
+          total: commits + subs + gitCommits + gitPrs,
+        };
+      });
+  return {
       userId,
       points,
       grade: c.some((x) => x.extraordinary)
@@ -223,6 +339,76 @@ async function snapshot(a: Actor) {
         : 1 + [15, 40, 80, 150].filter((n) => points >= n).length + " Star",
     };
   });
+  const contributionIds = a.role === "WORKER" ? [a.id] : userIds;
+  const contributions = a.admin
+    ? []
+    : contributionIds
+        .map((userId) => {
+          const commits = versions.filter((v) => v.authorId === userId).length;
+          const userSubs = submissions.filter((s) => s.authorId === userId);
+          const approved = userSubs.filter(
+            (s) => s.status === "Approved",
+          ).length;
+          const events = activity.filter((x) => x.actorId === userId).length;
+          const userGit = gitEvents.filter((g) => g.userId === userId);
+          const gitCommits = userGit.filter((g) => g.kind === "commit").length;
+          const gitPushes = userGit
+            .filter((g) => g.kind === "push")
+            .reduce((n, g) => n + g.commitCount, 0);
+          const gitPrs = userGit.filter(
+            (g) => g.kind === "pull_request",
+          ).length;
+          return {
+            userId,
+            commits,
+            submissions: userSubs.length,
+            approved,
+            events,
+            gitCommits,
+            gitPushes,
+            gitPrs,
+            total:
+              commits + userSubs.length + events + gitCommits + gitPrs,
+          };
+        })
+        .sort((x, y) => y.total - x.total);
+  const nowDay = new Date();
+  const commitTimeline = a.admin
+    ? []
+    : Array.from({ length: 14 }, (_, idx) => {
+        const d = new Date(
+          Date.UTC(
+            nowDay.getUTCFullYear(),
+            nowDay.getUTCMonth(),
+            nowDay.getUTCDate() - (13 - idx),
+          ),
+        );
+        const day = d.toISOString().slice(0, 10);
+        const commits = versions.filter(
+          (v) => v.createdAt.toISOString().slice(0, 10) === day,
+        ).length;
+        const subs = submissions.filter(
+          (s) => s.createdAt.toISOString().slice(0, 10) === day,
+        ).length;
+        const gitCommits = gitEvents.filter(
+          (g) =>
+            g.kind === "commit" &&
+            g.occurredAt.toISOString().slice(0, 10) === day,
+        ).length;
+        const gitPrs = gitEvents.filter(
+          (g) =>
+            g.kind === "pull_request" &&
+            g.occurredAt.toISOString().slice(0, 10) === day,
+        ).length;
+        return {
+          day,
+          commits,
+          submissions: subs,
+          gitCommits,
+          gitPrs,
+          total: commits + subs + gitCommits + gitPrs,
+        };
+      });
   return {
     me: { ...me, role: a.role, permissions: a.permissions },
     org: org?.value || "KRYADHA R&D LABS",
@@ -266,6 +452,10 @@ async function snapshot(a: Actor) {
     submissions,
     files,
     performance,
+    contributions,
+    commitTimeline,
+    githubRepos,
+    gitEvents: gitEvents.slice(0, 30),
     presence: presence(
       a,
       userIds,
@@ -322,6 +512,12 @@ portal.patch("/profile", async (req, res) => {
       theme: z.enum(["light", "dark", "system"]),
       alerts: z.boolean(),
       phone: z.string().max(25),
+      githubUsername: z
+        .string()
+        .trim()
+        .max(100)
+        .regex(/^[a-zA-Z0-9-]+$/)
+        .nullable(),
     })
     .partial()
     .parse(req.body);
