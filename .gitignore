@@ -14,6 +14,10 @@ frontend/internal/public/client-site/
 *.zip
 *.tar.gz
 *.log
+*.jsonl
+__pycache__/
+*.py[cod]
+.pytest_cache/
 *.pem
 *.key
 

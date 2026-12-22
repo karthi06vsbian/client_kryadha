@@ -3,7 +3,7 @@ import { rateLimit } from "express-rate-limit";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { z } from "zod";
-import { check, db, taskFor } from "./db.js";
+import { check, db, projectWhere, taskFor } from "./db.js";
 import { id } from "./admin.js";
 
 const DEFAULT_GUIDELINES = `
@@ -89,15 +89,84 @@ function aiConfig() {
       ? "https://api.groq.com/openai/v1/chat/completions"
       : "https://api.groq.com/openai/v1/chat/completions")
   ).trim();
-  return { provider, apiKey, model, baseUrl };
+  const rawServiceUrl = process.env.AI_SERVICE_URL;
+  const serviceUrl =
+    rawServiceUrl === undefined
+      ? "http://127.0.0.1:8100"
+      : rawServiceUrl.trim().toLowerCase() === "off"
+        ? ""
+        : rawServiceUrl.trim().replace(/\/+$/, "");
+  return { provider, apiKey, model, baseUrl, serviceUrl };
+}
+
+type FastApiResponse = {
+  intent: string;
+  quick_verdict: string;
+  step_by_step_plan?: string[];
+  verified_references?: {
+    source_type: string;
+    document_title: string;
+    section_ref: string;
+  }[];
+  follow_up_chips?: string[];
+  provider_used?: string;
+  blocked?: boolean;
+  draft_check?: {
+    word_count?: number;
+    missing_sections?: string[];
+    placeholders_found?: string[];
+    has_secret_risk?: boolean;
+  } | null;
+};
+
+function formatFastApiReply(data: FastApiResponse): string {
+  const parts: string[] = [data.quick_verdict];
+  if (data.step_by_step_plan?.length) {
+    parts.push(
+      data.step_by_step_plan.map((step, i) => `${i + 1}. ${step}`).join("\n"),
+    );
+  }
+  if (data.verified_references?.length) {
+    const refs = data.verified_references
+      .slice(0, 4)
+      .map((r) => `${r.document_title} (${r.section_ref})`)
+      .join("; ");
+    parts.push(`References: ${refs}`);
+  }
+  return parts.join("\n\n");
 }
 
 export const ai = Router();
 
-ai.get("/ai/status", (_req, res) => {
+ai.get("/ai/status", async (_req, res) => {
   const cfg = aiConfig();
+  if (cfg.serviceUrl) {
+    const healthRes = await fetchImpl(`${cfg.serviceUrl}/health`, {
+      signal: AbortSignal.timeout(1500),
+    }).catch(() => null);
+    if (healthRes?.ok) {
+      const health = (await healthRes.json().catch(() => null)) as {
+        knowledge_chunks?: number;
+        llm_configured?: boolean;
+        llm_provider?: string;
+      } | null;
+      if (health) {
+        res.json({
+          configured: true,
+          serviceConnected: true,
+          knowledgeChunks: health.knowledge_chunks ?? 0,
+          llmConfigured: Boolean(health.llm_configured || cfg.apiKey),
+          provider: health.llm_provider || cfg.provider,
+          model: cfg.model,
+        });
+        return;
+      }
+    }
+  }
   res.json({
     configured: Boolean(cfg.apiKey),
+    serviceConnected: false,
+    llmConfigured: Boolean(cfg.apiKey),
     provider: cfg.provider,
     model: cfg.model,
   });
@@ -126,37 +195,114 @@ ai.post("/ai/chat", aiLimit, async (req, res) => {
   const body = chatBody.parse(req.body);
   const cfg = aiConfig();
   check(
-    cfg.apiKey,
-    "AI assistant is not configured. Set GROQ_API_KEY in backend/.env.",
+    cfg.serviceUrl || cfg.apiKey,
+    "AI assistant is not configured. Start ai-service (port 8100) or set GROQ_API_KEY in backend/.env.",
     503,
   );
 
   const task = body.taskId ? await taskFor(a, body.taskId) : null;
-  const guidelines = await loadGuidelines();
+  const ensureConversation = async () =>
+    body.conversationId
+      ? db.conversation.findFirstOrThrow({
+          where: { id: body.conversationId, userId: a.id },
+          include: {
+            message_conversation: {
+              orderBy: { id: "desc" },
+              take: 6,
+            },
+          },
+        })
+      : db.conversation.create({
+          data: {
+            userId: a.id,
+            taskId: task?.id ?? null,
+            title: (task?.title || body.message).slice(0, 120),
+          },
+          include: {
+            message_conversation: {
+              orderBy: { id: "desc" },
+              take: 6,
+            },
+          },
+        });
 
-  let conversation = body.conversationId
-    ? await db.conversation.findFirstOrThrow({
-        where: { id: body.conversationId, userId: a.id },
-        include: {
-          message_conversation: {
-            orderBy: { id: "desc" },
-            take: 6,
-          },
-        },
-      })
-    : await db.conversation.create({
-        data: {
-          userId: a.id,
-          taskId: task?.id ?? null,
-          title: (task?.title || body.message).slice(0, 120),
-        },
-        include: {
-          message_conversation: {
-            orderBy: { id: "desc" },
-            take: 6,
-          },
-        },
-      });
+  if (cfg.serviceUrl) {
+    const assignedProjects = a.global
+      ? []
+      : await db.project
+          .findMany({ where: projectWhere(a), select: { name: true, code: true } })
+          .then((rows) => rows.flatMap((p) => [p.name, p.code]))
+          .catch(() => [] as string[]);
+    const taskProject = task?.projectId
+      ? await db.project
+          .findUnique({ where: { id: task.projectId }, select: { name: true } })
+          .catch(() => null)
+      : null;
+
+    const fastRes = await fetchImpl(`${cfg.serviceUrl}/ai/query`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        query: body.message,
+        user_id: String(a.id),
+        role: a.role,
+        project_id: taskProject?.name ?? undefined,
+        assigned_projects: assignedProjects,
+        draft_excerpt: body.draftExcerpt,
+        task_title: task?.title,
+        task_requirements: task?.requirements,
+        use_llm: true,
+      }),
+      signal: AbortSignal.timeout(15000),
+    }).catch(() => null);
+
+    if (fastRes?.ok) {
+      const fastData = (await fastRes.json().catch(() => null)) as FastApiResponse | null;
+      if (fastData?.quick_verdict) {
+        const conversation = await ensureConversation();
+        const reply = formatFastApiReply(fastData);
+        await db.$transaction([
+          db.message.create({
+            data: {
+              conversationId: conversation.id,
+              role: "user",
+              content: body.message,
+            },
+          }),
+          db.message.create({
+            data: {
+              conversationId: conversation.id,
+              role: "assistant",
+              content: reply,
+            },
+          }),
+          db.conversation.update({
+            where: { id: conversation.id },
+            data: { updatedAt: new Date() },
+          }),
+        ]);
+        res.json({
+          conversationId: conversation.id,
+          reply,
+          provider: fastData.provider_used || "ai-service",
+          model: cfg.model,
+          structured: fastData,
+        });
+        return;
+      }
+    }
+  }
+
+  check(
+    cfg.apiKey,
+    "AI assistant is not configured. Start ai-service (port 8100) or set GROQ_API_KEY in backend/.env.",
+    503,
+  );
+
+  const [guidelines, conversation] = await Promise.all([
+    loadGuidelines(),
+    ensureConversation(),
+  ]);
 
   const history = [...conversation.message_conversation]
     .reverse()

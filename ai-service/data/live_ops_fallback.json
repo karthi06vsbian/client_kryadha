@@ -1,0 +1,323 @@
+{
+  "schema_version": "1.0",
+  "data_source": "local_tracker_mirror",
+  "synced_at": "2026-12-21T18:30:00Z",
+  "patents_tracker": [
+    {
+      "patent_id": "PAT-001",
+      "project_id": "MICROCOSMOS",
+      "title": "MICROCOSMOS — Modular Predictive Micro-Ecosystem Simulation Apparatus for Agricultural Xenobiotic Compatibility",
+      "application_no": "IPO 202641106877 A",
+      "domain": "Mission Trident · Bio-Ecosystem Edge AI & Piezoelectric Microfluidics",
+      "filing_method": "IPO Complete Specification (30 Pages · 10 Claims · IPC H04N 19/503)",
+      "legal_agent_name": "KRYADHA IPR Legal Desk (L. Muthu Kannan / External Patent Attorney)",
+      "current_stage": "Published (Journal No. 37/2026) — Request for Examination Active",
+      "status_notes": "Filed 04/09/2026, published 11/09/2026. Inventors: L. Muthu Kannan, Bharath Raj K, Sreejith M, Mahavikram S, Biju Vino V R, Belgin K, Kishore K.",
+      "updated_by": "L. Muthu Kannan (Founder & CIO)",
+      "last_updated": "2026-12-21T10:15:00Z"
+    },
+    {
+      "patent_id": "PAT-002",
+      "project_id": "HYDRA",
+      "title": "Project HYDRA — Hydrogen Actuated AI-Integrated Tri-Mode Vehicle Propulsion Architecture",
+      "application_no": "IPO 202641043961 A",
+      "domain": "Tri-Mode Propulsion · Industrial AI (H2-ICE · PEMFC · Deep Learning EMS)",
+      "filing_method": "IPO Complete Specification (21 Pages · 10 Claims · IPC B60L 50/75)",
+      "legal_agent_name": "KRYADHA IPR Legal Desk (L. Muthu Kannan / External Patent Attorney)",
+      "current_stage": "Published (Journal No. 16/2026) — Examination & B2B Licensing Review",
+      "status_notes": "Filed 06/04/2026, published 17/04/2026. Inventors: L. Muthu Kannan, Vibin R, Lokesh H, Mohandass G, Navamanikandan S, Rajun T K, Shanmuga Rajan S.",
+      "updated_by": "L. Muthu Kannan (Founder & CIO)",
+      "last_updated": "2026-12-21T11:00:00Z"
+    },
+    {
+      "patent_id": "PAT-003",
+      "project_id": "SACCADE",
+      "title": "SACCADE — Synchronous Array Coordination & Sub-Millisecond Vehicular Energy Routing",
+      "application_no": "IPO 202641107578 A",
+      "domain": "Mission Trident · Power Electronics (SiC MOSFETs · Zero-Voltage-Switching)",
+      "filing_method": "IPO Complete Specification (28 Pages · 10 Claims · IPC B60L 11/18)",
+      "legal_agent_name": "KRYADHA IPR Legal Desk (L. Muthu Kannan / External Patent Attorney)",
+      "current_stage": "Published (Journal No. 37/2026) — PCT International Filing Evaluation",
+      "status_notes": "Filed 07/09/2026, published 11/09/2026. Inventors: L. Muthu Kannan, Aravind M, Dharma Prakash R, Srikanth T, Bretlin A, Sanjay Hareesh S, Ashok Kumar R.",
+      "updated_by": "Dharma Prakash R (CEO)",
+      "last_updated": "2026-12-20T16:40:00Z"
+    },
+    {
+      "patent_id": "PAT-004",
+      "project_id": "INVICTUS",
+      "title": "INVICTUS — Integrated Neural & Vital Inferencing for Covert Telemetry & Ubiquitous Survival",
+      "application_no": "IPO 202641105477 A",
+      "domain": "Mission Trident · Cyber-Physical Systems (Edge AI · Sub-GHz Mesh · Fault Isolation)",
+      "filing_method": "IPO Complete Specification (16 Pages · 10 Claims · IPC G06N 3/042)",
+      "legal_agent_name": "KRYADHA IPR Legal Desk (L. Muthu Kannan / External Patent Attorney)",
+      "current_stage": "Published (Journal No. 37/2026) — Hardware Prototype Validation",
+      "status_notes": "Filed 02/09/2026, published 11/09/2026. Inventors: L. Muthu Kannan, Kishore M, Karthikeyan A, Prasanth G, Niranjan S, Hari Prasath S, Hemanth D.",
+      "updated_by": "Karthikeyan A (MD)",
+      "last_updated": "2026-12-20T14:20:00Z"
+    },
+    {
+      "patent_id": "PAT-005",
+      "project_id": "MIRAGE",
+      "title": "MIRAGE — Mist-Based Identification and Rainfall Analysis for Global Environments by Clouds",
+      "application_no": "IPO 202541093794 A",
+      "domain": "Meteorological IoT · Hardware (Multi-Sensor Array · Solar/Grid Telemetry)",
+      "filing_method": "IPO Complete Specification (16 Pages · 1 Claim · IPC G01W 1/02)",
+      "legal_agent_name": "KRYADHA IPR Legal Desk (L. Muthu Kannan / External Patent Attorney)",
+      "current_stage": "Published (Journal No. 44/2025) — Field Deployment & Industrial Tie-Up",
+      "status_notes": "Filed 30/09/2025, published 31/10/2025. Inventors: L. Muthu Kannan, Subashini L, Dr. G. Banu, D. Velmurugan.",
+      "updated_by": "L. Muthu Kannan (Founder & CIO)",
+      "last_updated": "2026-12-19T09:30:00Z"
+    }
+  ],
+  "clients_registry": [
+    {
+      "client_id": "CL-101",
+      "client_name": "AgroSense Bio-Inputs Pvt Ltd",
+      "project_type": "Bio-Ecosystem Edge AI & Patent Support",
+      "project_id": "MICROCOSMOS",
+      "result_summary": "Delivered predictive microfluidic simulation architecture and published IPO filing 202641106877 A.",
+      "guidance_stage": "Stage 06-07 · IPR Protection & Industrial Strategy",
+      "assigned_lead": "Muthu Kannan L",
+      "status": "ACTIVE",
+      "last_updated": "2026-12-21T09:00:00Z"
+    },
+    {
+      "client_id": "CL-102",
+      "client_name": "Vanguard Mobility CleanTech",
+      "project_type": "Tri-Mode Hydrogen Propulsion & EMS AI",
+      "project_id": "HYDRA",
+      "result_summary": "Completed tri-mode H2-ICE/PEMFC/Battery EMS control modeling; IPO 202641043961 A published.",
+      "guidance_stage": "Stage 07 · B2B Commercialisation & Licensing",
+      "assigned_lead": "Rajun T K",
+      "status": "ACTIVE",
+      "last_updated": "2026-12-20T15:10:00Z"
+    },
+    {
+      "client_id": "CL-103",
+      "client_name": "VoltGrid Dynamic Power Systems",
+      "project_type": "Sub-Millisecond Inductive Power Routing",
+      "project_id": "SACCADE",
+      "result_summary": "Validated SiC ZVS segmented TX array and FOD isolation; IPO 202641107578 A published.",
+      "guidance_stage": "Stage 06 · PCT Strategy & Prototype Sign-Off",
+      "assigned_lead": "Dharma Prakash R",
+      "status": "ACTIVE",
+      "last_updated": "2026-12-19T17:45:00Z"
+    },
+    {
+      "client_id": "CL-104",
+      "client_name": "Sentinel Tactical Telemetry Corp",
+      "project_type": "Covert Edge AI & Fault-Isolated Wearable",
+      "project_id": "INVICTUS",
+      "result_summary": "Completed sub-GHz anti-jamming mesh firmware and hardware fault-isolation bench testing.",
+      "guidance_stage": "Stage 05 · Ruggedized Execution & Handover",
+      "assigned_lead": "Karthikeyan A",
+      "status": "ACTIVE",
+      "last_updated": "2026-12-18T12:30:00Z"
+    },
+    {
+      "client_id": "CL-105",
+      "client_name": "RuralClime Agri-Weather Trust",
+      "project_type": "Meteorological IoT Telemetry Array",
+      "project_id": "MIRAGE",
+      "result_summary": "Deployed portable mist/dew-point/rainfall prediction nodes across rural pilot stations; IPO 202541093794 A published.",
+      "guidance_stage": "Stage 08 · Commercialisation & Deployment Completed",
+      "assigned_lead": "Nashath Nisa A",
+      "status": "COMPLETED",
+      "last_updated": "2026-12-15T11:20:00Z"
+    },
+    {
+      "client_id": "CL-106",
+      "client_name": "District Highway Innovation Initiative",
+      "project_type": "Smart Energy-Harvesting Road Prototype",
+      "project_id": "EROAD",
+      "result_summary": "Delivered embedded sensor-actuated street lighting and kinetic road energy-harvesting prototype (Expo Winner).",
+      "guidance_stage": "Stage 05-08 · Prototype Delivered & Archived",
+      "assigned_lead": "Muthu Kannan L",
+      "status": "COMPLETED",
+      "last_updated": "2026-12-10T10:00:00Z"
+    }
+  ],
+  "memberships_log": [
+    {
+      "membership_id": "MEM-2026-01",
+      "member_name": "AgroSense Bio-Inputs Pvt Ltd",
+      "tier": "Enterprise R&D + IPR Retainer",
+      "benefits": "Priority R&D lab access, quarterly prior-art watch, IPO/PCT filing coordination, dedicated portal workspace",
+      "start_date": "2026-03-01",
+      "renewal_status": "ACTIVE",
+      "analysis_metrics": {
+        "utilization_pct": 88,
+        "consultations_completed": 14,
+        "ip_filings_supported": 1
+      },
+      "last_updated": "2026-12-21T08:00:00Z"
+    },
+    {
+      "membership_id": "MEM-2026-02",
+      "member_name": "Vanguard Mobility CleanTech",
+      "tier": "Industrial Commercialisation Partner",
+      "benefits": "B2B industrial strategy advisory, prototype validation support, patent licensing facilitation",
+      "start_date": "2026-04-01",
+      "renewal_status": "ACTIVE",
+      "analysis_metrics": {
+        "utilization_pct": 92,
+        "consultations_completed": 19,
+        "ip_filings_supported": 1
+      },
+      "last_updated": "2026-12-20T09:15:00Z"
+    },
+    {
+      "membership_id": "MEM-2026-03",
+      "member_name": "VoltGrid Dynamic Power Systems",
+      "tier": "Mission Trident R&D Partner",
+      "benefits": "Hardware prototyping bench, multi-layer PCB & SiC power review, IPO/PCT drafting",
+      "start_date": "2026-06-15",
+      "renewal_status": "ACTIVE",
+      "analysis_metrics": {
+        "utilization_pct": 81,
+        "consultations_completed": 11,
+        "ip_filings_supported": 1
+      },
+      "last_updated": "2026-12-19T14:00:00Z"
+    },
+    {
+      "membership_id": "MEM-2026-04",
+      "member_name": "Kalakkad Agri-Tech Cooperative",
+      "tier": "Community IoT Telemetry Associate",
+      "benefits": "MIRAGE weather alert feed, seasonal calibration check, technical workshop access",
+      "start_date": "2025-11-01",
+      "renewal_status": "RENEWAL_DUE",
+      "analysis_metrics": {
+        "utilization_pct": 64,
+        "consultations_completed": 6,
+        "ip_filings_supported": 0
+      },
+      "last_updated": "2026-12-17T10:45:00Z"
+    }
+  ],
+  "rd_projects": [
+    {
+      "project_id": "MICROCOSMOS",
+      "project_name": "MICROCOSMOS — Predictive Micro-Ecosystem Simulator",
+      "domain": "Bio-Ecosystem AI · Edge AI · Piezoelectric Microfluidics",
+      "tech_stack": [
+        "Edge AI",
+        "Piezoelectric Acoustic Transducers",
+        "Microfluidics",
+        "Hyper-Spectral Imaging",
+        "Hardware Unidirectional Firewall"
+      ],
+      "problem_statement": "Pre-emptively evaluate agricultural xenobiotic chemical reaction kinetics and temporal toxicity in removable spatial soil chambers before macroscopic field application.",
+      "doc_links": [
+        "IPO-202641106877 A",
+        "knowledge/04_rd_domain_projects.md#microcosmos"
+      ],
+      "milestone_status": "IPO Published (30 Pages · 10 Claims · IPC H04N 19/503) — Pilot Calibration",
+      "constraints": "Strict unidirectional hardware firewall isolation; deterministic microfluidic dosing cadence; calibration per soil matrix.",
+      "assigned_team": "Mission Trident Bio-AI Cell",
+      "last_updated": "2026-12-21T10:15:00Z"
+    },
+    {
+      "project_id": "HYDRA",
+      "project_name": "Project HYDRA — AI Tri-Mode Vehicle Propulsion",
+      "domain": "Tri-Mode Propulsion · Industrial AI · Automotive Powertrain",
+      "tech_stack": [
+        "H2-ICE",
+        "PEMFC",
+        "High-Voltage Battery Pack",
+        "Deep Learning EMS",
+        "Embedded Control"
+      ],
+      "problem_statement": "Coordinate hydrogen internal combustion (H2-ICE), proton exchange membrane fuel cell (PEMFC), and HV battery across urban mobility, cruising, and peak output via a real-time AI Energy Management System.",
+      "doc_links": [
+        "IPO-202641043961 A",
+        "knowledge/04_rd_domain_projects.md#hydra"
+      ],
+      "milestone_status": "IPO Published (21 Pages · 10 Claims · IPC B60L 50/75) — EMS Simulation & B2B Licensing",
+      "constraints": "Real-time mode-transition latency bounds; thermal/pressure interlocks for hydrogen storage; regenerative braking coordination.",
+      "assigned_team": "Propulsion & Industrial AI Team",
+      "last_updated": "2026-12-21T11:00:00Z"
+    },
+    {
+      "project_id": "SACCADE",
+      "project_name": "SACCADE — Sub-Millisecond Vehicular Energy Routing",
+      "domain": "Power Electronics · Dynamic Wireless EV Charging · V2I",
+      "tech_stack": [
+        "SiC MOSFETs",
+        "Zero-Voltage-Switching (ZVS)",
+        "Micro-Segmented TX Array",
+        "Cryptographic V2I Alignment",
+        "Dual-Path Analog FOD"
+      ],
+      "problem_statement": "Achieve sub-millisecond adaptive electromagnetic energy routing for moving vehicles using segmented TX coils while preventing foreign object overheating and unauthorized energy draw.",
+      "doc_links": [
+        "IPO-202641107578 A",
+        "knowledge/04_rd_domain_projects.md#saccade"
+      ],
+      "milestone_status": "IPO Published (28 Pages · 10 Claims · IPC B60L 11/18) — ZVS Bench Validation",
+      "constraints": "Sub-millisecond switching budget; dual-path analog Foreign Object Debris (FOD) cutoff; EMI/EMC shielding compliance.",
+      "assigned_team": "Mission Trident Power Electronics Team",
+      "last_updated": "2026-12-20T16:40:00Z"
+    },
+    {
+      "project_id": "INVICTUS",
+      "project_name": "INVICTUS — Covert Telemetry & Hardware Isolation",
+      "domain": "Cyber-Physical Systems · Edge AI · Sub-GHz Mesh",
+      "tech_stack": [
+        "Edge AI",
+        "Vital & Neural Inferencing",
+        "Sub-GHz Off-Grid Mesh",
+        "Progressive Spark-Proof Fault Isolation"
+      ],
+      "problem_statement": "Provide autonomous threat and vital inferencing with anti-jamming sub-GHz off-grid telemetry and spark-proof hardware fault isolation in hostile environments.",
+      "doc_links": [
+        "IPO-202641105477 A",
+        "knowledge/04_rd_domain_projects.md#invictus"
+      ],
+      "milestone_status": "IPO Published (16 Pages · 10 Claims · IPC G06N 3/042) — Ruggedized Field Trials",
+      "constraints": "Ultra-low standby power; spark-proof progressive hardware cutoff; zero unencrypted RF leakage.",
+      "assigned_team": "Mission Trident Cyber-Physical Cell",
+      "last_updated": "2026-12-20T14:20:00Z"
+    },
+    {
+      "project_id": "MIRAGE",
+      "project_name": "MIRAGE — Mist & Rainfall Predictive Analyzer",
+      "domain": "Meteorological IoT · Embedded Hardware · Telemetry",
+      "tech_stack": [
+        "Microcontroller Embedded C",
+        "Multi-Sensor Atmospheric Array",
+        "Solar/Grid Telemetry",
+        "Dew-Point & Cloud-Depth Models"
+      ],
+      "problem_statement": "Deliver portable, real-time detection and predictive alerts for mist, dew point, cloud depth, water volume, and estimated rainfall onset in rural and remote terrains.",
+      "doc_links": [
+        "IPO-202541093794 A",
+        "knowledge/04_rd_domain_projects.md#mirage"
+      ],
+      "milestone_status": "IPO Published (16 Pages · 1 Claim · IPC G01W 1/02) — Field Deployed",
+      "constraints": "Low-power solar autonomy; IP65 weatherproof enclosure; GSM/LoRa rural fallback telemetry.",
+      "assigned_team": "IoT & Environmental Hardware Team",
+      "last_updated": "2026-12-19T09:30:00Z"
+    },
+    {
+      "project_id": "EROAD",
+      "project_name": "E-ROAD — Smart Energy-Harvesting Highway System",
+      "domain": "Smart Infrastructure · Embedded Hardware · Mechanical Prototyping",
+      "tech_stack": [
+        "Embedded C",
+        "Vehicular Sensor Arrays",
+        "Relay Actuation Logic",
+        "Kinetic Energy Harvesting"
+      ],
+      "problem_statement": "Integrate roadside kinetic energy harvesting with sensor-based vehicular detection for automated, energy-efficient highway street lighting.",
+      "doc_links": [
+        "PROTO-EROAD",
+        "knowledge/04_rd_domain_projects.md#eroad"
+      ],
+      "milestone_status": "Industrial Prototype Delivered (District Science & Innovation Expo Winner)",
+      "constraints": "Mechanical load durability; deterministic relay debounce and low-latency trigger response.",
+      "assigned_team": "Infrastructure Prototyping Team",
+      "last_updated": "2026-12-10T10:00:00Z"
+    }
+  ]
+}

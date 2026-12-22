@@ -154,6 +154,7 @@ Sign in as Admin and grant a new test client access to **Vision benchmark**. In 
 | [frontend/shared](frontend/shared) | Shared project views, meeting dialog, styles and network handling |
 | [backend/src](backend/src) | Express API, authentication, authorization, workflows, uploads, Socket.IO and reminders |
 | [backend/prisma](backend/prisma) | MySQL schema and versioned migrations |
+| [ai-service](ai-service) | Python FastAPI AI intelligence engine (hybrid RAG, read-only tracker tools, RBAC, logs & CLI tester) |
 | [tests](tests) and [backend/tests](backend/tests) | Chrome workflows and backend integration tests |
 
 Next.js serves the main and client builds from its public directory. The API stores application data in MySQL through Prisma. New uploads queue in MySQL and sync to [company Google Drive](docs/internal.md#company-google-drive). Only older uploads use `FILE_STORAGE`. Staff receive Socket.IO refresh signals and fetch authorized data. The client project view also refreshes on focus and polls while visible.
@@ -194,3 +195,28 @@ Use Chrome and disposable data. The role and workflow suites create users, chang
 - A compact local preview can run with `npm start`. Its first root development or build command restores omitted development packages. Run `npm run presite` before individual workspace commands in a compact copy. A fresh checkout always needs `npm ci`.
 
 [Oracle ARM deployment, migration and GitHub Actions](docs/oracle.md)
+
+## AI Intelligence Service (`ai-service`)
+
+The standalone Python FastAPI engine in [ai-service](ai-service) powers patent/R&D documentation guidance, live tracker queries, and on-demand editor draft checks. The Express route [backend/src/ai.ts](backend/src/ai.ts) bridges authenticated staff requests from [AiAssistant.tsx](frontend/internal/components/AiAssistant.tsx) (including the live `draftExcerpt` from Tiptap/Monaco) to `AI_SERVICE_URL` (`http://127.0.0.1:8100`), with automatic fallback to direct Groq if the Python service is stopped.
+
+See [ai-service/README.md](ai-service/README.md) for the full module breakdown, endpoints, and CLI options.
+
+### Quick Commands (Python 3.12+)
+
+```powershell
+# 1. Install AI service packages (once)
+pip install -r ai-service/requirements.txt
+
+# 2. Run the FastAPI AI server (terminal 1)
+Push-Location ai-service; uvicorn app.main:app --port 8100; Pop-Location
+
+# 3. Test via interactive CLI or automated smoke suite
+python ai-service/cli_test.py
+python ai-service/cli_test.py --smoke
+python ai-service/cli_test.py --query "What is the ongoing HYDRA patent status?" --role TEAM_LEADER --project HYDRA
+
+# 4. Run Python unit tests and Node/GitHub checks
+python -m unittest discover -s ai-service/tests -t ai-service -v
+Push-Location backend; node --import tsx --test tests/ai.ts tests/github.ts tests/rbac.ts tests/photo.ts; Pop-Location
+```

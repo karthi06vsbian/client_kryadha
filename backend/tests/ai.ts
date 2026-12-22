@@ -57,20 +57,24 @@ async function withServer(
   }
 }
 
-test("AI status and chat require GROQ_API_KEY when unconfigured", async () => {
+test("AI status and chat require GROQ_API_KEY when ai-service and Groq are unconfigured", async () => {
   const prevKey = process.env.GROQ_API_KEY;
   const prevAiKey = process.env.AI_API_KEY;
+  const prevSvc = process.env.AI_SERVICE_URL;
   delete process.env.GROQ_API_KEY;
   delete process.env.AI_API_KEY;
+  process.env.AI_SERVICE_URL = "off";
   try {
     await withServer(actor(), async (base) => {
       const statusRes = await fetch(`${base}/ai/status`);
       assert.equal(statusRes.status, 200);
       const status = (await statusRes.json()) as {
         configured: boolean;
+        serviceConnected: boolean;
         provider: string;
       };
       assert.equal(status.configured, false);
+      assert.equal(status.serviceConnected, false);
       assert.equal(status.provider, "groq");
 
       const chatRes = await fetch(`${base}/ai/chat`, {
@@ -83,20 +87,130 @@ test("AI status and chat require GROQ_API_KEY when unconfigured", async () => {
   } finally {
     if (prevKey !== undefined) process.env.GROQ_API_KEY = prevKey;
     if (prevAiKey !== undefined) process.env.AI_API_KEY = prevAiKey;
+    if (prevSvc !== undefined) process.env.AI_SERVICE_URL = prevSvc;
+    else delete process.env.AI_SERVICE_URL;
+  }
+});
+
+test("AI chat bridges to FastAPI ai-service with live draftExcerpt and task context", async () => {
+  const prevSvc = process.env.AI_SERVICE_URL;
+  process.env.AI_SERVICE_URL = "http://127.0.0.1:8100";
+
+  const origTask = db.task.findFirstOrThrow;
+  const origProjFind = db.project.findMany;
+  const origProjUnique = db.project.findUnique;
+  const origConvCreate = db.conversation.create;
+  const origConvUpdate = db.conversation.update;
+  const origMsgCreate = db.message.create;
+  const origTx = db.$transaction;
+
+  let capturedBody: Record<string, unknown> = {};
+  (db.task as unknown as Record<string, unknown>).findFirstOrThrow = async () => ({
+    id: 7,
+    projectId: 3,
+    title: "HYDRA Sensor Patent",
+    mode: "DOCUMENT",
+    requirements: "Follow [P1]-[P6].",
+  });
+  (db.project as unknown as Record<string, unknown>).findMany = async () => [
+    { name: "HYDRA", code: "HYD-01" },
+  ];
+  (db.project as unknown as Record<string, unknown>).findUnique = async () => ({
+    name: "HYDRA",
+  });
+  (db.conversation as unknown as Record<string, unknown>).create = async () => ({
+    id: 55,
+    userId: 10,
+    taskId: 7,
+    title: "HYDRA Sensor Patent",
+    message_conversation: [],
+  });
+  (db.conversation as unknown as Record<string, unknown>).update = async () => ({ id: 55 });
+  (db.message as unknown as Record<string, unknown>).create = async (args: { data: unknown }) => args.data;
+  (db as unknown as Record<string, unknown>).$transaction = async (ops: Promise<unknown>[]) => Promise.all(ops);
+
+  setAiFetch((async (url, init) => {
+    if (String(url).endsWith("/health")) {
+      return new Response(
+        JSON.stringify({ knowledge_chunks: 39, llm_configured: false, llm_provider: "deterministic" }),
+        { status: 200 },
+      );
+    }
+    capturedBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+    return new Response(
+      JSON.stringify({
+        intent: "patent_rules",
+        quick_verdict: "Live draft pre-check (8 words): missing Claims.",
+        step_by_step_plan: ["Add Claims section per [P1]."],
+        verified_references: [
+          { source_type: "knowledge", document_title: "01_patent_book_rules.md", section_ref: "[P1]" },
+        ],
+        follow_up_chips: ["Show Abstract Rules"],
+        provider_used: "deterministic",
+      }),
+      { status: 200 },
+    );
+  }) as typeof fetch);
+
+  try {
+    await withServer(actor(), async (base) => {
+      const statusRes = await fetch(`${base}/ai/status`);
+      assert.equal(statusRes.status, 200);
+      const st = (await statusRes.json()) as { configured: boolean; serviceConnected: boolean; knowledgeChunks: number };
+      assert.equal(st.configured, true);
+      assert.equal(st.serviceConnected, true);
+      assert.equal(st.knowledgeChunks, 39);
+
+      const chatRes = await fetch(`${base}/ai/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          taskId: 7,
+          message: "Check my live draft",
+          draftExcerpt: "<p>Title: HYDRA</p>",
+        }),
+      });
+      assert.equal(chatRes.status, 200);
+      const data = (await chatRes.json()) as {
+        conversationId: number;
+        reply: string;
+        structured: { follow_up_chips: string[] };
+      };
+      assert.equal(data.conversationId, 55);
+      assert.match(data.reply, /Live draft pre-check/);
+      assert.deepEqual(data.structured.follow_up_chips, ["Show Abstract Rules"]);
+      assert.equal(capturedBody.project_id, "HYDRA");
+      assert.equal(capturedBody.draft_excerpt, "<p>Title: HYDRA</p>");
+    });
+  } finally {
+    setAiFetch(fetch);
+    db.task.findFirstOrThrow = origTask;
+    db.project.findMany = origProjFind;
+    db.project.findUnique = origProjUnique;
+    db.conversation.create = origConvCreate;
+    db.conversation.update = origConvUpdate;
+    db.message.create = origMsgCreate;
+    db.$transaction = origTx;
+    if (prevSvc !== undefined) process.env.AI_SERVICE_URL = prevSvc;
+    else delete process.env.AI_SERVICE_URL;
   }
 });
 
 test("AI chat grounds Groq request with patent guidelines, task context, and saves messages", async () => {
   const prevKey = process.env.GROQ_API_KEY;
   const prevModel = process.env.GROQ_MODEL;
+  const prevSvc = process.env.AI_SERVICE_URL;
   process.env.GROQ_API_KEY = "gsk_test_dummy_key";
   process.env.GROQ_MODEL = "llama-3.3-70b-versatile";
+  process.env.AI_SERVICE_URL = "off";
 
   const createdMessages: { role: string; content: string }[] = [];
   let capturedPrompt = "";
 
   const origSetting = db.setting.findUnique;
   const origTask = db.task.findFirstOrThrow;
+  const origProjFind = db.project.findMany;
+  const origProjUnique = db.project.findUnique;
   const origConvCreate = db.conversation.create;
   const origConvUpdate = db.conversation.update;
   const origMsgCreate = db.message.create;
@@ -106,10 +220,13 @@ test("AI chat grounds Groq request with patent guidelines, task context, and sav
     null;
   (db.task as unknown as Record<string, unknown>).findFirstOrThrow = async () => ({
     id: 7,
+    projectId: 3,
     title: "Optical Sensor Patent Draft",
     mode: "DOCUMENT",
     requirements: "Include claims and reference numerals for Fig 1.",
   });
+  (db.project as unknown as Record<string, unknown>).findMany = async () => [];
+  (db.project as unknown as Record<string, unknown>).findUnique = async () => null;
   (db.conversation as unknown as Record<string, unknown>).create = async () => ({
     id: 42,
     userId: 10,
@@ -183,6 +300,8 @@ test("AI chat grounds Groq request with patent guidelines, task context, and sav
     setAiFetch(fetch);
     db.setting.findUnique = origSetting;
     db.task.findFirstOrThrow = origTask;
+    db.project.findMany = origProjFind;
+    db.project.findUnique = origProjUnique;
     db.conversation.create = origConvCreate;
     db.conversation.update = origConvUpdate;
     db.message.create = origMsgCreate;
@@ -191,5 +310,7 @@ test("AI chat grounds Groq request with patent guidelines, task context, and sav
     else delete process.env.GROQ_API_KEY;
     if (prevModel !== undefined) process.env.GROQ_MODEL = prevModel;
     else delete process.env.GROQ_MODEL;
+    if (prevSvc !== undefined) process.env.AI_SERVICE_URL = prevSvc;
+    else delete process.env.AI_SERVICE_URL;
   }
 });
